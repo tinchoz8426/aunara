@@ -387,6 +387,7 @@ Se pueden combinar: `?hora=22:30&clima=tormenta`. Sólo cambian lo que ves vos.
 ```
 INSTALACION.md            guía de instalación paso a paso
 LICENSE                   licencia MIT
+SECURITY.md               cómo avisar de un problema de seguridad
 .github/workflows/demo.yml  publica la demo en GitHub Pages
 docs/BACKEND.md           cómo usar otro backend, base de datos o login
 docs/capturas/            imágenes de este README
@@ -497,7 +498,7 @@ supabase/
   - las pantallas usan sólo `backend`;
   - los cambios a la base van en el único archivo SQL, que se tiene que poder volver a correr;
   - los textos van en castellano, cortos y sin tecnicismos.
-- **Problemas de seguridad:** no los publiques en un issue. Avisá en privado desde la pestaña *Security → Report a vulnerability* del repositorio.
+- **Problemas de seguridad:** no los publiques en un issue. Avisá en privado desde **[este formulario](https://github.com/tinchoz8426/aunara/security/advisories/new)** (pestaña *Security → Report a vulnerability*). Qué contar y qué pasa después: [SECURITY.md](SECURITY.md).
 
 Al colaborar, aceptás que tu aporte se publique con la misma licencia MIT.
 
