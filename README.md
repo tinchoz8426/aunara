@@ -16,8 +16,8 @@
   <a href="INSTALACION.md"><b>📘 Instalarla</b></a> ·
   <a href="#-capturas">📸 Capturas</a> ·
   <a href="#-elegí-tu-backend">🔌 Backend</a> ·
-  <a href="#-cómo-funciona">⚙️ Cómo funciona</a> ·
-  <a href="#-para-desarrollar">🛠️ Para desarrollar</a> ·
+  <a href="#como-funciona">⚙️ Cómo funciona</a> ·
+  <a href="#para-desarrollar">🛠️ Para desarrollar</a> ·
   <a href="#-licencia">📄 Licencia</a>
 </p>
 
@@ -159,6 +159,8 @@ npm run dev
 Abrí <http://localhost:5173> y entrá con el admin. Desde **Empleados** podés crear el resto.
 
 </details>
+
+<a id="como-funciona"></a>
 
 ## ⚙️ Cómo funciona
 
@@ -323,6 +325,8 @@ En **Mi personaje** cada empleado elige si su personaje es hombre o mujer (cambi
 Para agregar o cambiar ítems: los requisitos están en la tabla `cosmetics` (se pueden editar desde el panel de Supabase) y el dibujo de cada uno en `src/game/sprites.js` (ropa) o `src/game/deskItems.js` (objetos y alfombrillas), con el mismo `id`.
 
 <img src="docs/capturas/franja.png" alt="" width="100%">
+
+<a id="para-desarrollar"></a>
 
 ## 🛠️ Para desarrollar
 
