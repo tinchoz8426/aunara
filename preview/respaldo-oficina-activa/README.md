@@ -1,0 +1,190 @@
+# ▣ AUNARA
+
+Oficina virtual en pixel art. Cada empleado inicia sesión y mueve su personaje por la oficina; ve en tiempo real a sus compañeros moverse y quién está conectado. El administrador da de alta y elimina empleados.
+
+**Stack:** Vite + React · Canvas 2D (pixel art) · Supabase (Auth, Postgres + RLS, Realtime, Edge Functions)
+
+## Configuración
+
+### 1. Crear el proyecto en Supabase
+Creá un proyecto en <https://supabase.com>. En **Authentication → Sign In / Providers → Email**, desactivá **"Allow new users to sign up"**: los usuarios sólo los crea el admin.
+
+### 2. Base de datos
+Abrí **SQL Editor**, pegá el contenido de `supabase/migrations/20261226000000_aunara.sql` y ejecutalo. Es un solo archivo con todo: tablas, permisos (RLS), triggers, funciones, catálogo de desbloqueables, escritorios, cartelera, visitas y Realtime.
+
+- Se puede volver a correr sin perder datos, y actualiza una base que tenga una versión anterior.
+- El borrado diario del chat general usa **pg_cron**. Si al ejecutarlo avisa que no está disponible, habilitalo en *Database → Extensions* y volvé a correr el archivo (igual el chat general sólo muestra los mensajes del día).
+- Los cambios a la base se agregan en ese mismo archivo, siempre de forma que se pueda volver a ejecutar: para actualizar, se corre de nuevo.
+
+### 3. Edge Functions `admin-users` y `visit`
+Con la CLI (desde esta carpeta):
+```bash
+npx supabase login
+npx supabase link --project-ref TU_PROJECT_REF
+npx supabase functions deploy admin-users
+```
+O desde el panel: **Edge Functions → Deploy a new function → Via Editor**, nombrala `admin-users` y pegá `supabase/functions/admin-users/index.ts`.
+
+Para las **visitas** hace falta otra función, `visit`. La llama gente sin sesión, así que va con la verificación de JWT apagada (lo que da acceso es el token del link):
+```bash
+npx supabase functions deploy visit --no-verify-jwt
+```
+Desde el panel: creala como `visit`, pegá `supabase/functions/visit/index.ts` y desactivá **Verify JWT** en sus opciones. Si no vas a usar visitas, no la publiques.
+
+> Las variables `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` ya las inyecta Supabase. No hay que configurar nada.
+
+### 4. Primer administrador
+1. **Authentication → Users → Add user → Create new user** (email + contraseña, marcá *Auto Confirm User*).
+2. En el SQL Editor:
+   ```sql
+   update public.profiles set role = 'admin' where email = 'tu-email@ejemplo.com';
+   ```
+
+### 5. Frontend
+```bash
+cp .env.example .env      # completar URL y anon key (Project Settings → API)
+npm install
+npm run dev
+```
+Abrí <http://localhost:5173> y entrá con el admin. Desde **Empleados** podés crear el resto.
+
+## Cómo funciona
+
+| Qué | Cómo |
+|---|---|
+| Login | `supabase.auth.signInWithPassword` (email + contraseña) |
+| Crear/eliminar empleados | Edge Function `admin-users`: valida el JWT, verifica `role = 'admin'` y usa la service role key del lado del servidor |
+| Permisos | RLS: todos los autenticados ven los perfiles. Cada uno sólo actualiza su propia fila, y un trigger impide que un empleado cambie su rol, su nombre o su email, y sólo le deja usar ítems desbloqueados. Los admins pueden editar todo |
+| Movimiento en vivo | Canal Realtime **privado** `office` (broadcast + presence), autorizado por RLS en `realtime.messages` |
+| Posición persistente | Se guarda en `profiles` 700 ms después de dejar de moverse y al ocultar la pestaña |
+| Altas/bajas en vivo | `postgres_changes` sobre `profiles` |
+
+**Controles:** WASD o flechas. En pantallas táctiles aparece un D-pad.
+
+**Terraza:** al final del pasillo (a la derecha) hay una escalera: pisala y subís a la terraza; la de la terraza te baja al pasillo. También está en "Ir a...". La terraza tiene parrilla (E → choripán), mesa larga para el asado (16 lugares), 2 mesas con sombrilla, reposeras para tomar sol, rincón de puffs, ping-pong, rincón del mate, dispenser y tachos. En el mapa es un segundo nivel en la misma grilla (filas 27 a 45); la cámara sólo muestra el nivel donde estás.
+
+**Sala de juegos:** tercer nivel, al lado de la terraza en la misma grilla (columnas 37 a 66, filas 27 a 45). Se llega por la escalera al principio del pasillo o con "Ir a...". Tiene 6 arcades que se juegan con <kbd>E</kbd> (*Viborita*, *Ladrillos* y *Naves*), pool, metegol, consola y mesas con juegos; estos últimos son decoración y lugares para sentarse. Las reglas están en `src/game/arcadeGames.js`, la ventana en `src/components/Arcade.jsx` y el dibujo de la sala en `src/game/gameRoom.js`. El récord de cada persona se guarda en su navegador (`localStorage`), no en la base.
+
+**Zoom:** rueda del mouse (o pellizco en el trackpad / celular), teclas <kbd>+</kbd> <kbd>-</kbd> (<kbd>0</kbd> vuelve al normal) o los botones de abajo a la derecha. La cámara siempre sigue al personaje. Alejándote al máximo ves la oficina entera. El zoom elegido se recuerda en el navegador.
+
+**Ocultar los botones:** **▲ Ocultar** / **☰ Mostrar** (o la tecla <kbd>M</kbd>) esconde y muestra los botones de arriba a la izquierda. Se recuerda en el navegador; si están ocultos y hay novedades en la cartelera o falta tu parte del día, el botón muestra el aviso rojo.
+
+**Ir a...:** el desplegable debajo de "Equipo" lleva al personaje a cualquier sector sin caminar (aparece en el lugar libre más cercano, con un destello). Se guarda con el RPC `teleport`, así que no suma pasos ni cuenta como visita a una zona: para eso hay que dar al menos un paso adentro.
+
+**Cerrar la puerta (Ocupado):** en la Oficina 1, 2, 4 y la Sala chica, quien está adentro ve arriba a la derecha el botón **🔒 Cerrar puerta**. Con la puerta cerrada, la puerta se ve cerrada con una luz roja y el cartel "OCUPADO", y nadie más puede entrar (ni caminando ni con "Ir a..."; el servidor también lo impide). Tampoco se puede salir (ni caminando ni con "Ir a...") hasta liberarla. **🔓 Liberar** la abre de nuevo: pueden usarlo quien la cerró, cualquiera que esté adentro o un admin. Si quien la cerró cierra sesión con el botón de la app, se libera sola. Un admin también puede liberar cualquier sala desde afuera: en "Ir a..." las salas ocupadas le muestran el botón **🔓 Liberar**.
+
+**Chat:** botón **💬 Chat** abajo a la izquierda; <kbd>T</kbd> lo abre y lo cierra, <kbd>Esc</kbd> lo cierra (también mientras escribís). *General*: lo ve toda la oficina, cada mensaje aparece también como burbuja sobre el personaje, y sólo se muestran los mensajes de hoy (hora de Argentina); un job de pg_cron borra los viejos a las 00:05. *Privados*: entre dos personas (empleados y admins), no se borran, con contador de no leídos; también se abren con 💬 en el panel Equipo. Tabla `chat_messages` con RLS (cada uno ve el general de hoy y sólo sus privados), anti-spam de 8 mensajes cada 10 s y hasta 500 caracteres.
+
+**Reacciones y emojis:** botón 😀 al lado del chat (<kbd>R</kbd> abre y cierra el menú), o teclas <kbd>1</kbd>–<kbd>8</kbd> directo. Las *reacciones* (👍 ❤️ 😂 👏 🎉 😮 😢 🔥) flotan unos segundos sobre el personaje y se mandan por broadcast del canal `office`. El *emoji fijo* (☕ 🎧 📞 🤫 🧉…) queda al lado de la cabeza mientras estás conectado: viaja en la Presence y se recuerda en el navegador. No usa la base de datos; sólo se aceptan los emojis de `src/game/emojis.js`.
+
+**Disponibilidad:** Disponible, Ocupado, Ausente o Almorzando (`src/game/availability.js`), desde el primer botón de arriba a la izquierda. Se ve sobre el personaje, en Equipo y en los chats privados. Viaja en la Presence, sin base de datos; se recuerda en `sessionStorage` hasta cerrar la pestaña.
+
+**Presencial / remoto:** cada persona lo indica al entrar, una vez por día (`src/game/workplace.js`); no se usa geolocalización ni IP. Se ve al lado del nombre y en Equipo, con el total de cada uno. Viaja en la Presence (sólo se sabe de quienes están conectados, no queda historial) y se recuerda en `localStorage` hasta el día siguiente.
+
+**Videollamadas:** tocando el personaje de alguien conectado, o con 📹 en Equipo. Entre dos personas, con WebRTC punto a punto (`src/videocall.js`, `src/components/Call.jsx`); no se graba ni pasa por Supabase, que sólo lleva los avisos por broadcast del canal `office`. Requiere **https** (o `localhost`): los navegadores no dan acceso a la cámara en http. Usa los mismos servidores STUN que compartir pantalla; entre redes distintas muy cerradas hace falta un servidor TURN (se agrega en `ICE_SERVERS`, `src/screenshare.js`).
+
+**Avisos del navegador:** llamadas, mensajes privados, menciones (`@Nombre` o `@todos` en el chat general) y anuncios nuevos de la cartelera, sólo cuando la ventana no está a la vista (`src/notifications.js`, `src/mentions.js`). Usa la Notification API, así que requiere **https** (o `localhost`) y la pestaña Oficina abierta; para avisar con AUNARA cerrado haría falta Web Push. En el celular, Chrome para Android no las muestra. Las menciones se detectan por el nombre, no se guardan en la base.
+
+**Escritorio propio:** cada empleado recibe uno libre de los espacios de trabajo al darse de alta (48 lugares; si se llenan, entra sin escritorio). En *Mi escritorio* lo decora con dos objetos y una alfombrilla, y se puede mudar a otro libre; los de Gerencia y las oficinas los asigna un admin. Los objetos están en la tabla `cosmetics` (`desk_item`, `desk_mat`) y se dibujan en `src/game/deskItems.js`. Si se agregan o mueven escritorios en `src/game/map.js`, hay que actualizar la tabla `desks` (id = `x-y`, silla en `seat_x`, `seat_y`). Nadie más se puede sentar en un escritorio con dueño, aunque no esté conectado; lo validan la app y el servidor.
+
+**Parte del día:** botón *Parte*, arriba a la izquierda. Cada uno escribe hasta 140 caracteres sobre lo que está haciendo; se ve en ese panel y en la tarjeta de su personaje, también si está desconectado. Uno por persona y por día (hora de Argentina), en la tabla `daily_notes`; cada uno edita sólo el suyo de hoy. Al escribir se borran los propios de más de 30 días.
+
+**Cartelera:** en la recepción (clic, <kbd>E</kbd> o el botón *Cartelera*). Muestra anuncios, cumpleaños de los próximos 30 días e ingresos de los últimos 14 (`src/board.js`, `src/components/Board.jsx`). Los anuncios (tabla `announcements`) sólo los escriben los admins, por RLS; se pueden fijar y hacer vencer. El cumpleaños (tabla `birthdays`) lo carga cada uno si quiere, sin el año. Los ingresos salen de la fecha de alta en `profiles`. Las novedades sin leer se recuerdan en `localStorage`.
+
+**Visitas:** en *Equipo → Invitar a una visita*, cualquier empleado crea un link (`/#visita=<token>`) que dura entre 1 hora y 7 días y sirve para la recepción y una sala. Lo termina quien lo creó o un admin.
+- *Acceso:* la Edge Function `visit` crea un usuario temporal **sin perfil**. Todas las políticas RLS exigen tener perfil (`is_member()`), así que una visita no lee ninguna tabla. **Toda tabla nueva tiene que usar `is_member()` en su política de lectura**, no `using (true)`.
+- *En vivo:* no entra al canal `office`. Cada visita tiene su canal privado `visit:<id>` (`src/visits.js`), donde los empleados avisan su posición sólo mientras están en la recepción o en esa sala. Lo que manda una visita se acepta sólo si figura en la tabla `guests`, y nunca en nombre de otra persona.
+- *Sala cerrada:* el RPC `guest_enter` no la deja pasar.
+- *Límites:* 10 links vigentes por persona y 20 ingresos por link. Los usuarios temporales viejos se borran cuando entra otra visita.
+- *Conexión:* videollamada y pantalla compartida son punto a punto. Con gente de afuera es más probable que alguna red lo bloquee; en ese caso hace falta un servidor TURN (`ICE_SERVERS`, `src/screenshare.js`).
+
+**Compartir pantalla:** en Gerencia, Sala de reuniones, Oficinas 1, 2, 4 y Sala chica (`SHARE_ROOMS` en `src/game/map.js`). Usa WebRTC punto a punto (`src/screenshare.js`): la imagen va directo de quien comparte a cada espectador, sin pasar por Supabase; el canal `office` (broadcast) sólo se usa para la señalización y la Presence para saber quién comparte en qué sala. Quien comparte sólo acepta espectadores que estén en su sala y los corta si salen. Una pantalla por sala; si salís de la sala dejás de compartir. Usa los servidores STUN públicos de Google; en redes muy cerradas (algunas corporativas) puede no conectar y haría falta un servidor TURN. Como es una conexión por espectador, conviene para grupos chicos.
+
+**Gráficos:** pisos (alfombra, madera, baldosas, pasillo y deck), biblioteca, sillón, mesas chicas, impresora, dispenser, tachos, archivero, tazas, reloj y pizarra salen de `public/assets/modern-office/` (`objects/` y `tiles/`; se cargan en `src/game/assets.js`). Lo que ese set no trae (paredes, puertas, ventanales) se dibuja a mano en `src/game/tiles.js`; los escritorios, las computadoras, las sillas, el mostrador y los muebles bajos, en `src/game/furniture.js`; la cafetería, la terraza, las mesas grandes y los objetos sueltos, en `src/game/props.js`; las plantas (15 especies), en `src/game/plants.js`: la especie de cada una es el `kind` en `src/game/map.js`. Si una imagen no carga se usa el dibujo a mano para ese objeto.
+
+**La oficina:** las plantas se pueden atravesar. El mapa es más ancho que la pantalla: ocupa todo el alto y la cámara sigue al personaje horizontalmente (sin barras de scroll).
+
+| Ambiente | Capacidad |
+|---|---|
+| Espacio de trabajo A y B | 24 puestos cada uno, en islas de escritorios enfrentados |
+| Sala de reuniones grande | 22 personas |
+| Oficinas 1, 2 y 4 | 2, 3 y 2 personas |
+| Sala chica | 3 personas |
+| Cafetería | 32 asientos + heladeras, microondas, cafeteras, máquinas expendedoras y dispenser |
+| Gerencia, recepción y pasillo | — |
+
+**Sentarse:** caminá hasta un asiento y el personaje se sienta mirando hacia donde corresponde, con una burbuja que ven todos ("Trabajando...", "En reunión...", "Descansando...", "En la cafetería..."). Al moverte te levantás.
+
+**Cafetería (tecla E, o el botón "E" en el celular):** parate frente a un aparato y apretá E.
+
+| Aparato | Qué hace |
+|---|---|
+| Heladera | Saca comida al azar (sándwich, ensalada, yogur, manzana, tupper o pizza) |
+| Microondas | Calienta el tupper o la pizza (fríos no se pueden comer) |
+| Cafetera | Prepara un café (cuenta para los desbloqueos) |
+| Máquina expendedora | Papas fritas o chocolate |
+| Dispenser de agua | Vaso de agua |
+| Parrilla (terraza) | Un choripán recién hecho |
+| Rincón del mate (cafetería y cada espacio de trabajo) | Prepara un mate. Con E lo tomás; cuando queda vacío, lo volvés a cebar en la pava. Después de 8 cebadas se lava. |
+| Tacho de basura (cafetería, espacios de trabajo, pasillo y recepción) | Tira lo que tengas en la mano (la yerba lavada, comida que no querés, etc.) |
+
+Lo que tenés en la mano se ve en el personaje (con vapor si está caliente). Para comerlo o tomarlo, sentate (se come solo) o apretá E. Moverte interrumpe. Todo esto viaja en vivo por Realtime Presence y no se guarda en la base de datos.
+
+Sentarse no usa la base de datos: cada cliente lo deduce de la posición (`seatAt` en `src/game/map.js`).
+
+## Personaje y desbloqueables
+
+En **Mi personaje** cada empleado elige si su personaje es hombre o mujer (cambia los rasgos: cejas y hombros anchos, o pestañas, labios, cuello y cintura) y el color de remera, pelo y piel, y además peinado, tipo de remera y accesorio entre los que tenga desbloqueados.
+
+| Ítem | Cómo se desbloquea |
+|---|---|
+| Peinado Corto, Largo · Remera Lisa, Rayada · Vestido · Anteojos | Disponibles desde el inicio |
+| Peinado Puntas | Caminar 100 pasos |
+| Remera Buzo | Caminar 200 pasos |
+| Lentes de sol | Caminar 300 pasos |
+| Peinado Cresta | Caminar 500 pasos |
+| Corona | Caminar 1000 pasos |
+| Peinado Colita · Remera Traje | Visitar la sala de reuniones |
+| Remera Delantal | Visitar la cafetería |
+| Auriculares | Tomar 1 café |
+| Peinado Afro | Tomar 3 cafés |
+| Remera Hawaiana | Tomar 5 cafés |
+| Gorro de fiesta | Tomar 10 cafés |
+| Gorra | Entrar 2 días distintos |
+| Peinado Pelado | Entrar 3 días distintos |
+| Remera Corazón | Entrar 5 días distintos |
+
+*Tomar un café* = usar una cafetera de la cafetería (cuenta como máximo uno por minuto).
+
+**Antitrampa:** las estadísticas (`player_stats`) sólo las escribe la base de datos, a partir de los movimientos que guarda cada usuario. Los pasos tienen un tope según el tiempo transcurrido, así que no sirve mandar saltos falsos. Al guardar el personaje, un trigger rechaza cualquier ítem que no esté desbloqueado. Los admins tienen todo disponible.
+
+Para agregar o cambiar ítems: los requisitos están en la tabla `cosmetics` (se pueden editar desde el panel de Supabase) y el dibujo de cada uno en `src/game/sprites.js`, con el mismo `id`.
+
+## Estructura
+```
+src/
+  App.jsx                 sesión, perfil y navegación
+  supabaseClient.js
+  components/
+    Login.jsx
+    Office.jsx            canvas + realtime + lista del equipo
+    AdminPanel.jsx        alta/baja de empleados con editor de personaje
+    Wardrobe.jsx          "Mi personaje": colores, estilos y desbloqueables
+    CharacterPreview.jsx
+    Arcade.jsx            ventana de los arcades
+  game/
+    map.js                ambientes, paredes, muebles, asientos y colisiones
+    tiles.js              dibujo pixel art del mapa
+    furniture.js          escritorios, computadoras, sillas, mostrador y muebles bajos
+    props.js              cafetería, terraza, mesas grandes y objetos sueltos
+    plants.js             plantas: especies y macetas
+    gameRoom.js           dibujo de la sala de juegos
+    arcadeGames.js        reglas y dibujo de los juegos de los arcades
+    sprites.js            personajes por capas (cuerpo, remera, pelo, accesorio)
+    items.js              comida/bebida, aparatos de la cafetería y su dibujo
+    engine.js             loop, input, interacción, cámara y render
+supabase/
+  migrations/20261226000000_aunara.sql   base de datos completa
+  functions/admin-users/index.ts          alta y baja de empleados
+  functions/visit/index.ts                entrada de las visitas
+```

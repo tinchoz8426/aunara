@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "AUNARA · Láser y dibujo",
+  "version": "1.0.0",
+  "description": "Señalá y dibujá encima de cualquier pestaña mientras compartís pantalla en AUNARA.",
+  "minimum_chrome_version": "116",
+  "permissions": ["scripting", "storage"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "AUNARA · Láser y dibujo", "default_popup": "popup.html" },
+  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" }
+}

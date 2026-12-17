@@ -1,0 +1,139 @@
+import { useEffect, useState, useCallback } from 'react';
+import { supabase, functionError } from '../supabaseClient.js';
+import { SHIRT_COLORS, HAIR_COLORS, SKIN_TONES } from '../game/sprites.js';
+import CharacterPreview from './CharacterPreview.jsx';
+import Swatches from './Swatches.jsx';
+import PetSettings from './PetSettings.jsx';
+
+const EMPTY = {
+  display_name: '',
+  email: '',
+  password: '',
+  role: 'employee',
+  gender: 'male',
+  color: SHIRT_COLORS[1],
+  hair_color: HAIR_COLORS[0],
+  skin_tone: SKIN_TONES[1],
+};
+
+export default function AdminPanel({ currentUserId }) {
+  const [form, setForm] = useState(EMPTY);
+  const [employees, setEmployees] = useState([]);
+  const [msg, setMsg] = useState(null); // { type: 'ok' | 'error', text }
+  const [busy, setBusy] = useState(false);
+
+  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('profiles').select('*').order('created_at');
+    if (error) setMsg({ type: 'error', text: error.message });
+    else setEmployees(data);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const create = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    const { data, error } = await supabase.functions.invoke('admin-users', {
+      body: { action: 'create', ...form },
+    });
+    setBusy(false);
+    if (error) {
+      setMsg({ type: 'error', text: await functionError(error) });
+      return;
+    }
+    setMsg({ type: 'ok', text: `${data.profile.display_name} se sumó a la oficina` });
+    setForm({ ...EMPTY, color: SHIRT_COLORS[Math.floor(Math.random() * SHIRT_COLORS.length)] });
+    load();
+  };
+
+  const remove = async (emp) => {
+    if (!window.confirm(`¿Eliminar a ${emp.display_name} (${emp.email})? Esta acción no se puede deshacer.`)) return;
+    setMsg(null);
+    const { error } = await supabase.functions.invoke('admin-users', {
+      body: { action: 'delete', user_id: emp.id },
+    });
+    if (error) {
+      setMsg({ type: 'error', text: await functionError(error) });
+      return;
+    }
+    setMsg({ type: 'ok', text: `${emp.display_name} fue eliminado` });
+    load();
+  };
+
+  return (
+    <main className="admin-layout">
+      <form className="pixel-box admin-form" onSubmit={create}>
+        <h2>Nuevo empleado</h2>
+        <div className="form-grid">
+          <div className="preview">
+            <CharacterPreview look={{ ...form, hair_style: form.gender === 'female' ? 'long' : 'short' }} animate scale={6} />
+          </div>
+          <div className="fields">
+            <label>
+              Nombre
+              <input value={form.display_name} onChange={set('display_name')} maxLength={32} required />
+            </label>
+            <label>
+              Email
+              <input type="email" value={form.email} onChange={set('email')} required autoComplete="off" />
+            </label>
+            <label>
+              Contraseña inicial
+              <input type="text" value={form.password} onChange={set('password')} minLength={6} required autoComplete="off" />
+            </label>
+            <label>
+              Género
+              <select value={form.gender} onChange={set('gender')}>
+                <option value="male">Hombre</option>
+                <option value="female">Mujer</option>
+              </select>
+            </label>
+            <label>
+              Rol
+              <select value={form.role} onChange={set('role')}>
+                <option value="employee">Empleado</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <Swatches label="Remera" options={SHIRT_COLORS} value={form.color} onChange={set('color')} />
+        <Swatches label="Pelo" options={HAIR_COLORS} value={form.hair_color} onChange={set('hair_color')} />
+        <Swatches label="Piel" options={SKIN_TONES} value={form.skin_tone} onChange={set('skin_tone')} />
+
+        {msg && <p className={msg.type === 'ok' ? 'success' : 'error'}>{msg.text}</p>}
+        <button className="btn primary" disabled={busy}>{busy ? 'Creando...' : '+ Crear empleado'}</button>
+      </form>
+
+      <div className="admin-side">
+      <section className="pixel-box employee-list">
+        <h2>Empleados ({employees.length})</h2>
+        <table>
+          <thead>
+            <tr><th></th><th>Nombre</th><th>Email</th><th>Rol</th><th></th></tr>
+          </thead>
+          <tbody>
+            {employees.map((emp) => (
+              <tr key={emp.id}>
+                <td><CharacterPreview look={emp} scale={2} /></td>
+                <td>{emp.display_name}</td>
+                <td className="muted">{emp.email}</td>
+                <td><span className={`badge ${emp.role}`}>{emp.role === 'admin' ? 'ADMIN' : 'EMPLEADO'}</span></td>
+                <td>
+                  {emp.id !== currentUserId && (
+                    <button className="btn small danger" onClick={() => remove(emp)}>Eliminar</button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <PetSettings />
+      </div>
+    </main>
+  );
+}
