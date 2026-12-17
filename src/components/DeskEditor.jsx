@@ -1,6 +1,6 @@
 // "Mi escritorio": decorarlo con objetos que se desbloquean y mudarse a otro libre.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { supabase } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 import { requirementText, requirementProgress, unlockKey, DESK_KINDS } from '../cosmetics.js';
 import { EMPTY_SETUP, fetchDesks } from '../desks.js';
 import { DESKS, TILE } from '../game/map.js';
@@ -43,18 +43,18 @@ export default function DeskEditor({ profile }) {
     let cancelled = false;
     (async () => {
       const [cat, unl, st, ppl, setup] = await Promise.all([
-        supabase.from('cosmetics').select('*').in('kind', DESK_KINDS).order('sort'),
-        supabase.rpc('my_unlocked_cosmetics'),
-        supabase.from('player_stats').select('*').eq('user_id', me).maybeSingle(),
-        supabase.from('profiles').select('id, display_name').order('display_name'),
-        supabase.from('desk_setups').select('left_item, right_item, mat').eq('user_id', me).maybeSingle(),
+        backend.unlocks.catalog(),
+        backend.unlocks.mine(),
+        backend.unlocks.stats(me),
+        backend.profiles.list(),
+        backend.desks.mySetup(me),
         loadTileAssets(),
         reloadDesks(),
       ]);
       if (cancelled) return;
       const err = cat.error || unl.error || st.error || ppl.error || setup.error;
       if (err) setMsg({ type: 'error', text: err.message });
-      setCatalog(cat.data || []);
+      setCatalog((cat.data || []).filter((c) => DESK_KINDS.includes(c.kind)));
       setUnlocked(new Set((unl.data || []).map((u) => unlockKey(u.kind, u.id))));
       setStats(st.data);
       setPeople(ppl.data || []);
@@ -64,10 +64,8 @@ export default function DeskEditor({ profile }) {
       setReady(true);
     })();
     // Si otro se muda mientras miro el plano, se actualiza
-    const ch = supabase.channel('desk-editor')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'desks' }, () => reloadDesks())
-      .subscribe();
-    return () => { cancelled = true; supabase.removeChannel(ch); };
+    const stop = backend.live.changes(['desks'], () => reloadDesks());
+    return () => { cancelled = true; stop(); };
   }, [me, reloadDesks]);
 
   const canUse = (item) => isAdmin || unlocked.has(unlockKey(item.kind, item.id));
@@ -79,7 +77,7 @@ export default function DeskEditor({ profile }) {
   const save = async () => {
     setBusy(true);
     setMsg(null);
-    const { error } = await supabase.rpc('save_desk_setup', { p_left: draft.left, p_right: draft.right, p_mat: draft.mat });
+    const { error } = await backend.desks.saveSetup(draft);
     setBusy(false);
     if (error) { setMsg({ type: 'error', text: error.message }); return; }
     setSaved(draft);
@@ -90,7 +88,7 @@ export default function DeskEditor({ profile }) {
   const claim = async (desk) => {
     setBusy(true);
     setMsg(null);
-    const { error } = await supabase.rpc('claim_desk', { p_desk: desk?.id ?? null, p_user: target });
+    const { error } = await backend.desks.claim(desk?.id ?? null, target);
     setBusy(false);
     await reloadDesks();
     if (error) { setMsg({ type: 'error', text: error.message }); return; }

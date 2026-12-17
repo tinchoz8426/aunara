@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { supabase } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 import { OfficeGame, SEAT_STATUS } from '../game/engine.js';
 import { dayAR, fetchNotes, notesOf, weekday } from '../dailyNotes.js';
 import DailyNotes from './DailyNotes.jsx';
@@ -135,7 +135,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     const trackPresence = () => {
       if (channel && subscribed) channel.track({ online_at: new Date().toISOString(), ...liveState });
     };
-    let dbChannel = null;
+    let stopChanges = null;
     let persistTimer = null;
     let pending = null;
     let pendingSince = 0;
@@ -150,14 +150,14 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     const checkUnlocks = async () => {
       if (checking || cancelled) return;
       checking = true;
-      const { data, error } = await supabase.rpc('my_unlocked_cosmetics');
+      const { data, error } = await backend.unlocks.mine();
       checking = false;
       if (error || cancelled) return;
       const now = new Set(data.map((u) => `${u.kind}:${u.id}`));
       if (known) {
         const fresh = data.filter((u) => !known.has(`${u.kind}:${u.id}`));
         if (fresh.length) {
-          const { data: items } = await supabase.from('cosmetics').select('kind,id,name');
+          const { data: items } = await backend.unlocks.catalog();
           fresh.forEach((u) => {
             const name = items?.find((i) => i.kind === u.kind && i.id === u.id)?.name ?? u.id;
             const toastId = `${u.kind}:${u.id}:${Date.now()}`;
@@ -175,7 +175,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
       const { x, y, dir } = pending;
       pending = null;
       pendingSince = 0;
-      saving = saving.then(() => supabase.from('profiles').update({ x, y, direction: dir }).eq('id', me)).then(({ error }) => {
+      saving = saving.then(() => backend.profiles.savePosition(me, { x, y, dir })).then(({ error }) => {
         if (error) console.error('No se pudo guardar la posición:', error.message);
         else checkUnlocks();
       });
@@ -185,17 +185,14 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     const persistTeleport = ({ x, y, dir }) => {
       persist(); // primero lo que se venía caminando
       saving = saving.then(async () => {
-        const { error } = await supabase.rpc('teleport', { p_x: x, p_y: y, p_dir: dir });
-        if (!error) return;
-        console.warn('RPC teleport no disponible (¿falta la migración?):', error.message);
-        const { error: e2 } = await supabase.from('profiles').update({ x, y, direction: dir }).eq('id', me);
-        if (e2) console.error('No se pudo guardar la posición:', e2.message);
+        const { error } = await backend.profiles.teleport({ x, y, dir });
+        if (error) console.error('No se pudo guardar la posición:', error.message);
       });
     };
 
     // Puertas cerradas ("Ocupado"): se leen de la tabla room_locks
     const loadLocks = async () => {
-      const { data, error } = await supabase.from('room_locks').select('room, locked_by');
+      const { data, error } = await backend.rooms.locks();
       if (cancelled) return;
       if (error) { console.warn('No se pudieron leer las salas ocupadas (¿falta la migración?):', error.message); return; }
       const m = new Map(data.map((r) => [r.room, { by: r.locked_by }]));
@@ -213,7 +210,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
       if (firstNotes && mine.length) setNotesNotice(mine.length); // lo ve al entrar
       firstNotes = false;
     };
-    photoRef.current = { ...photoRef.current, shout: () => channel?.send({ type: 'broadcast', event: 'photo', payload: { by: me } }) };
+    photoRef.current = { ...photoRef.current, shout: () => channel?.send('photo', { by: me }) };
     radioRef.current = {
       ...radioRef.current,
       set: (s) => {
@@ -223,7 +220,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
         trackPresence();
       },
     };
-    notesRef.current = { ...notesRef.current, load: loadDeskNotes, shout: () => channel?.send({ type: 'broadcast', event: 'notes', payload: {} }) };
+    notesRef.current = { ...notesRef.current, load: loadDeskNotes, shout: () => channel?.send('notes', {}) };
     const loadNotes = async () => {
       const rows = await fetchNotes();
       if (!cancelled && rows) setNotes(rows);
@@ -244,7 +241,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     loadBoardRef.current = loadBoard;
     let visitsNow = null;
     const loadVisits = async () => {
-      const data = await fetchVisits(supabase);
+      const data = await fetchVisits();
       if (cancelled || !data) return;
       // Llegó alguien que invité yo
       const mine = new Set(data.visits.filter((v) => v.host === me && isActive(v)).map((v) => v.id));
@@ -275,13 +272,13 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     const roomRpc = async (fn, roomId) => {
       persist();
       await saving;
-      const { error } = await supabase.rpc(fn, { p_room: roomId });
+      const { error } = await backend.rooms[fn](roomId);
       if (error) gameRef.current?.say(error.message);
       await loadLocks();
     };
     roomActions.current = {
-      lock: (roomId) => roomRpc('lock_room', roomId),
-      unlock: (roomId) => roomRpc('unlock_room', roomId),
+      lock: (roomId) => roomRpc('lock', roomId),
+      unlock: (roomId) => roomRpc('unlock', roomId),
     };
 
     const game = new OfficeGame(canvasRef.current, {
@@ -295,7 +292,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
       onArcade: (g) => { setMenu(null); setBoardOpen(false); setVisitsOpen(false); setEmojiOpen(false); setArcade(g); },
       onDuel: (g) => { setMenu(null); setBoardOpen(false); setVisitsOpen(false); setEmojiOpen(false); if (!duelRef.current?.busy) setPicker({ game: g }); },
       onSound: (name, options) => soundRef.current.action(name, options),
-      onPet: ({ kind, t }) => channel?.send({ type: 'broadcast', event: 'pet', payload: { id: me, kind, t } }),
+      onPet: ({ kind, t }) => channel?.send('pet', { id: me, kind, t }),
       onZoomChange: setZoom,
       onLocalMove: ({ teleport, ...pos }) => {
         setCard(null);
@@ -305,7 +302,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
         setRoom(roomAt(pos.x, pos.y)?.id ?? null);
         setTimeout(() => { if (!cancelled) reconcileShare(); }, 0); // ¿entré / salí de una sala con pantalla compartida?
         // 1) en vivo para los demás (broadcast, sin tocar la BD)
-        channel?.send({ type: 'broadcast', event: 'move', payload: { id: me, ...pos } });
+        channel?.send('move', { id: me, ...pos });
         hub.publish();
         if (teleport) { persistTeleport(pos); return; }
         // 2) persistir cuando deja de moverse (o cada 2 s si sigue caminando)
@@ -322,14 +319,13 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     // ---------- Visitas ----------
     // Señales de pantalla compartida y videollamada: por el canal de la visita si son para una, si no por "office"
     const signal = (event, payload) => {
-      if (!hub.send(event, payload)) channel?.send({ type: 'broadcast', event, payload });
+      if (!hub.send(event, payload)) channel?.send(event, payload);
     };
     const applyOnline = () => {
       game.setOnline([...officeIds, ...guestsNow.keys()]);
       setGuestsHere(new Map(guestsNow));
     };
     const hub = new VisitHub({
-      supabase,
       getState: () => {
         const p = game.players.get(me);
         return p ? { id: me, name: p.name, look: p.look, x: p.x, y: p.y, dir: p.dir, avail: p.avail, focus: p.focus, inCall, sharing: sharingRoom } : null;
@@ -413,7 +409,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     // ---------- Partidas de a dos ----------
     const duels = new DuelSession({
       me,
-      send: (payload) => channel?.send({ type: 'broadcast', event: 'duel', payload }),
+      send: (payload) => channel?.send('duel', payload),
       onChange: (st) => {
         setDuel(st);
         if (st) { setDuelNotice(null); setPicker(null); setArcade(null); }
@@ -438,7 +434,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     window.addEventListener('pagehide', onPageHide);
 
     reactRef.current = (emoji) => {
-      if (game.react(emoji)) channel?.send({ type: 'broadcast', event: 'react', payload: { id: me, emoji } });
+      if (game.react(emoji)) channel?.send('react', { id: me, emoji });
     };
     setHere(zoneAt(profile.x, profile.y)?.id ?? null);
     setRoom(roomAt(profile.x, profile.y)?.id ?? null);
@@ -449,7 +445,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     };
 
     (async () => {
-      const { data, error } = await supabase.from('profiles').select('*').order('display_name');
+      const { data, error } = await backend.profiles.list();
       if (cancelled) return;
       if (error) { setStatus('error'); console.error(error); return; }
       data.forEach((p) => game.upsertProfile(p));
@@ -464,30 +460,26 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
 
       // Registrar el día de hoy (para los desbloqueos por días)
       await checkUnlocks();
-      await supabase.rpc('checkin');
+      await backend.profiles.checkin();
       checkUnlocks();
 
       // Canal privado: movimiento en vivo + presencia (quién está conectado)
-      await supabase.realtime.setAuth();
       if (cancelled) return;
-      channel = supabase.channel('office', {
-        config: { private: true, broadcast: { self: false }, presence: { key: me } },
-      });
+      channel = backend.live.channel('office', { presenceKey: me });
       channel
-        .on('broadcast', { event: 'move' }, ({ payload }) => game.applyRemoteMove(payload))
-        .on('broadcast', { event: 'react' }, ({ payload }) => game.applyReaction(payload?.id, payload?.emoji))
-        .on('broadcast', { event: 'pet' }, ({ payload }) => game.applyPet(payload?.id, payload?.kind, payload?.t))
-        .on('broadcast', { event: 'notes' }, () => loadDeskNotes())
-        .on('broadcast', { event: 'photo' }, ({ payload }) => photoRef.current?.start(typeof payload?.by === 'string' ? payload.by : null))
-        .on('broadcast', { event: 'duel' }, ({ payload }) => duels.handle(payload))
-        .on('broadcast', { event: 'share-join' }, ({ payload }) => share.handle('share-join', payload))
-        .on('broadcast', { event: 'share-leave' }, ({ payload }) => share.handle('share-leave', payload))
-        .on('broadcast', { event: 'share-signal' }, ({ payload }) => share.handle('share-signal', payload))
-        .on('broadcast', { event: 'share-stop' }, ({ payload }) => share.handle('share-stop', payload))
-        .on('presence', { event: 'sync' }, () => {
+        .on('move', (payload) => game.applyRemoteMove(payload))
+        .on('react', (payload) => game.applyReaction(payload?.id, payload?.emoji))
+        .on('pet', (payload) => game.applyPet(payload?.id, payload?.kind, payload?.t))
+        .on('notes', () => loadDeskNotes())
+        .on('photo', (payload) => photoRef.current?.start(typeof payload?.by === 'string' ? payload.by : null))
+        .on('duel', (payload) => duels.handle(payload))
+        .on('share-join', (payload) => share.handle('share-join', payload))
+        .on('share-leave', (payload) => share.handle('share-leave', payload))
+        .on('share-signal', (payload) => share.handle('share-signal', payload))
+        .on('share-stop', (payload) => share.handle('share-stop', payload))
+        .onPresence((state) => { // id -> último estado que anunció cada uno
           const nextInCall = new Set();
           const nextDueling = new Set();
-          const state = channel.presenceState();
           const ids = Object.keys(state);
           officeIds = ids;
           duelRef.current?.setOnline(ids);
@@ -498,7 +490,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
           const nextPlaces = new Map();
           const nextFocuses = new Map();
           for (const id of ids) {
-            const meta = state[id]?.[state[id].length - 1];
+            const meta = state[id];
             if (meta) game.setRemoteState(id, meta);
             if (meta?.inCall === true) nextInCall.add(id);
             if (DUELS[meta?.duel]) nextDueling.add(id);
@@ -510,7 +502,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
           // Radio: todos se quedan con la estación más nueva (y la vuelven a anunciar, por si se va quien la puso)
           let latest = liveState.radio ?? null;
           for (const id of ids) {
-            const r = id === me ? null : state[id]?.[state[id].length - 1]?.radio;
+            const r = id === me ? null : state[id]?.radio;
             if (r && Object.hasOwn(STATIONS, r.s) && Number.isInteger(r.v) && r.v >= 0 && r.v < 1e9) {
               latest = newerRadio(latest, { s: r.s, v: r.v, by: typeof r.by === 'string' && r.by.length < 64 ? r.by : id });
             }
@@ -531,53 +523,50 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
           setDueling(nextDueling);
           reconcileShare();
         });
-      CALL_EVENTS.forEach((event) => channel.on('broadcast', { event }, ({ payload }) => vcall.handle(event, payload)));
-      channel.subscribe(async (s) => {
-          if (s === 'SUBSCRIBED') {
-            setStatus('online');
-            subscribed = true;
-            trackPresence();
-          } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') {
-            setStatus('error');
-          } else if (s === 'CLOSED') {
-            setStatus('desconectado');
-          }
+      CALL_EVENTS.forEach((event) => channel.on(event, (payload) => vcall.handle(event, payload)));
+      channel.open((s) => {
+          if (cancelled) return;
+          subscribed = s === 'online';
+          setStatus(s === 'closed' ? 'desconectado' : s);
+          if (subscribed) trackPresence();
         });
 
       // Cambios en la tabla: altas, bajas y cambios de apariencia
-      dbChannel = supabase
-        .channel('profiles-db')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (change) => {
-          if (change.eventType === 'DELETE') {
+      const onTable = {
+        profiles: (change) => {
+          if (change.type === 'DELETE') {
             if (change.old.id === me) { onSelfDeleted(); return; }
             game.removePlayer(change.old.id);
           } else {
             game.upsertProfile(change.new);
           }
-          if (change.eventType !== 'UPDATE') loadBoard(); // ingresos nuevos
+          if (change.type !== 'UPDATE') loadBoard(); // ingresos nuevos
           refreshRoster();
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'room_locks' }, () => loadLocks())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'office_settings' }, () => loadSettings())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'desks' }, () => loadDesks())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'desk_setups' }, () => loadDesks())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_notes' }, () => loadNotes())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'desk_notes' }, (change) => {
+        },
+        room_locks: () => loadLocks(),
+        office_settings: () => loadSettings(),
+        desks: () => loadDesks(),
+        desk_setups: () => loadDesks(),
+        daily_notes: () => loadNotes(),
+        desk_notes: (change) => {
           loadDeskNotes();
-          if (change.eventType === 'INSERT' && change.new.recipient === me) notesRef.current?.arrived(change.new.sender);
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'visits' }, () => loadVisits())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'guests' }, () => loadVisits())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'birthdays' }, () => loadBoard())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, (change) => {
+          if (change.type === 'INSERT' && change.new.recipient === me) notesRef.current?.arrived(change.new.sender);
+        },
+        visits: () => loadVisits(),
+        guests: () => loadVisits(),
+        birthdays: () => loadBoard(),
+        announcements: (change) => {
           loadBoard();
-          if (change.eventType !== 'INSERT' || change.new.author === me) return;
+          if (change.type !== 'INSERT' || change.new.author === me) return;
           miss('board');
           notify('📌 Nuevo anuncio en la cartelera', {
             body: share.sharing ? '' : change.new.title, tag: 'board', onClick: () => { onOpenOffice?.(); setBoardOpen(true); },
           });
-        })
-        .subscribe((s) => { if (s === 'SUBSCRIBED') { loadLocks(); loadSettings(); loadDesks(); loadNotes(); loadDeskNotes(); loadBoard(); loadVisits(); } });
+        },
+      };
+      // Al (re)conectar se vuelve a leer todo, por si algo cambió mientras no había conexión
+      stopChanges = backend.live.changes(Object.keys(onTable), (change) => onTable[change.table]?.(change),
+        () => { loadLocks(); loadSettings(); loadDesks(); loadNotes(); loadDeskNotes(); loadBoard(); loadVisits(); });
     })();
 
     // Atajos: T abre/cierra el chat, R abre/cierra los emojis, Esc cierra los dos, M oculta/muestra los botones de arriba
@@ -602,7 +591,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
       persist();
       // Al salir de la app se libera la sala que uno había cerrado
       const mine = [...(gameRef.current?.locks ?? [])].filter(([, l]) => l.by === me).map(([r]) => r);
-      mine.forEach((r) => { saving = saving.then(() => supabase.rpc('unlock_room', { p_room: r })); });
+      mine.forEach((r) => { saving = saving.then(() => backend.rooms.unlock(r)); });
       cancelled = true;
       stopShareTimer();
       clearInterval(dayTimer);
@@ -616,8 +605,8 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('keydown', onKey);
       game.stop();
-      if (channel) supabase.removeChannel(channel);
-      if (dbChannel) supabase.removeChannel(dbChannel);
+      channel?.close();
+      stopChanges?.();
     };
   }, [profile.id]); // eslint-disable-line react-hooks/exhaustive-deps
 

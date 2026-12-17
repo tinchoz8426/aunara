@@ -1,7 +1,7 @@
 // Chat: general (se limpia todos los días) + mensajes privados entre empleados y admins.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findMentions, mentions, suggest } from '../mentions.js';
-import { supabase } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 
 const MAX_LEN = 500;
 const SEEN_KEY = 'aunara.chat.seenGlobal';
@@ -70,30 +70,25 @@ export default function Chat({ visible = true, onUnread, profile, roster, online
       return fresh.length ? [...prev, ...fresh].sort((a, b) => a.id - b.id) : prev;
     });
     const load = async () => {
-      const [g, d] = await Promise.all([
-        supabase.from('chat_messages').select('*').is('recipient', null).order('id', { ascending: false }).limit(200),
-        supabase.from('chat_messages').select('*').not('recipient', 'is', null).order('id', { ascending: false }).limit(1000),
-      ]);
+      const { data, error } = await backend.chat.load();
       if (cancelled) return;
-      if (g.error || d.error) {
-        console.warn('Chat no disponible (¿falta la migración?):', (g.error || d.error).message);
+      if (error) {
+        console.warn('Chat no disponible (¿falta la migración?):', error.message);
         return;
       }
-      const rows = [...g.data, ...d.data];
+      const rows = [...data];
       add(rows);
       if (known) announce(rows.sort((a, b) => a.id - b.id)); // llegaron mientras no había conexión
       else known = new Set(rows.map((m) => m.id));
     };
     load();
-    const ch = supabase
-      .channel('chat-db')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, ({ new: m }) => {
-        add([m]);
-        announce([m]);
-        if (!m.recipient && m.sender !== me) onBubbleRef.current?.(m.sender, m.body);
-      })
-      .subscribe((s) => { if (s === 'SUBSCRIBED') load(); }); // al (re)conectar, trae lo que se perdió
-    return () => { cancelled = true; supabase.removeChannel(ch); };
+    const stop = backend.live.changes(['chat_messages'], ({ type, new: m }) => {
+      if (type !== 'INSERT') return;
+      add([m]);
+      announce([m]);
+      if (!m.recipient && m.sender !== me) onBubbleRef.current?.(m.sender, m.body);
+    }, load); // al (re)conectar, trae lo que se perdió
+    return () => { cancelled = true; stop(); };
   }, [me]);
 
   // A la medianoche (Argentina) el chat general queda vacío
@@ -142,7 +137,7 @@ export default function Chat({ visible = true, onUnread, profile, roster, online
     if (peer && unreadFrom.get(peer)) {
       const now = new Date().toISOString();
       setMsgs((prev) => prev.map((m) => (m.sender === peer && m.recipient === me && !m.read_at ? { ...m, read_at: now } : m)));
-      supabase.rpc('mark_dm_read', { p_from: peer }).then(({ error: e }) => e && console.warn(e.message));
+      backend.chat.markRead(peer).then(({ error: e }) => e && console.warn(e.message));
     }
   }, [open, visible, tab, peer, global, unreadFrom, seenGlobal, me]);
 
@@ -186,11 +181,7 @@ export default function Chat({ visible = true, onUnread, profile, roster, online
     if (!body || sending) return;
     setSending(true);
     setError('');
-    const { data, error: err } = await supabase
-      .from('chat_messages')
-      .insert({ sender: me, recipient: peer, body })
-      .select()
-      .single();
+    const { data, error: err } = await backend.chat.send({ sender: me, recipient: peer, body });
     setSending(false);
     if (err) { setError(err.message); return; }
     setText('');

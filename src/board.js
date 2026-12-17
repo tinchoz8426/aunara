@@ -1,5 +1,5 @@
 // Cartelera de la recepción: anuncios de los admins, cumpleaños e ingresos nuevos.
-import { supabase } from './supabaseClient.js';
+import { backend } from './backend/index.js';
 import { dayAR } from './dailyNotes.js';
 
 export const TITLE_MAX = 80;
@@ -13,17 +13,12 @@ const utc = (day) => Date.parse(`${day}T00:00:00Z`);
 
 /** { announcements, birthdays, joined }. null si falta la migración o falló. */
 export async function fetchBoard() {
-  const [a, b, j] = await Promise.all([
-    supabase.from('announcements').select('id, author, title, body, pinned, expires_on, created_at').order('id', { ascending: false }),
-    supabase.from('birthdays').select('user_id, month, day'),
-    supabase.from('profiles').select('id, created_at').gte('created_at', new Date(Date.now() - NEW_DAYS * DAY).toISOString()).order('created_at', { ascending: false }),
-  ]);
-  const error = a.error || b.error || j.error;
+  const { data, error } = await backend.board.load(new Date(Date.now() - NEW_DAYS * DAY).toISOString());
   if (error) {
     console.warn('No se pudo leer la cartelera (¿falta la migración?):', error.message);
     return null;
   }
-  return { announcements: a.data, birthdays: b.data, joined: j.data };
+  return data;
 }
 
 /** Días que faltan para el próximo cumpleaños (0 = hoy). El 29/2 se festeja el 28 si el año no es bisiesto. */

@@ -1,6 +1,6 @@
 // Ventana para invitar visitas y administrar los links vigentes.
 import { useEffect, useRef, useState } from 'react';
-import { supabase } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 import { VISIT_ROOMS } from '../game/map.js';
 import { DURATIONS, isActive, roomName, until, visitLink } from '../visits.js';
 
@@ -15,10 +15,10 @@ export default function Visits({ me, isAdmin, nameOf, data, onReload, onClose })
   const [confirm, setConfirm] = useState(null);
   useEffect(() => { boxRef.current?.focus(); }, []);
 
-  const rpc = async (fn, args) => {
+  const rpc = async (op) => {
     setBusy(true);
     setError('');
-    const { data: out, error: err } = await supabase.rpc(fn, args);
+    const { data: out, error: err } = await op;
     if (err) setError(err.message);
     setBusy(false);
     return err ? null : { out };
@@ -32,18 +32,18 @@ export default function Visits({ me, isAdmin, nameOf, data, onReload, onClose })
   const create = async (e) => {
     e.preventDefault();
     if (busy || !name.trim()) return;
-    const r = await rpc('create_visit', { p_name: name, p_room: room, p_hours: hours });
+    const r = await rpc(backend.visits.create({ name, room, hours }));
     if (!r) return;
     setName('');
-    await show(r.out[0].id, r.out[0].token);
+    await show(r.out.id, r.out.token);
     onReload();
   };
   const copy = async (id) => {
-    const r = await rpc('visit_token', { p_visit: id });
+    const r = await rpc(backend.visits.token(id));
     if (r?.out) show(id, r.out); else if (r) setError('Esa visita ya terminó');
   };
   const end = async (id) => {
-    if (!await rpc('end_visit', { p_visit: id })) return;
+    if (!await rpc(backend.visits.end(id))) return;
     setConfirm(null);
     if (link?.id === id) setLink(null);
     onReload();

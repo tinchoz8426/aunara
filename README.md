@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-38b764?style=flat-square&labelColor=333c57"> <img alt="React 19" src="https://img.shields.io/badge/React-19-41a6f6?style=flat-square&logo=react&logoColor=white&labelColor=333c57"> <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-ffcd75?style=flat-square&logo=vite&logoColor=white&labelColor=333c57"> <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Realtime-257179?style=flat-square&logo=supabase&logoColor=white&labelColor=333c57"> <img alt="Pixel art" src="https://img.shields.io/badge/hecho%20en-pixel%20art-ef7d57?style=flat-square&labelColor=333c57"> <img alt="En español" src="https://img.shields.io/badge/idioma-espa%C3%B1ol-b13e53?style=flat-square&labelColor=333c57">
+  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-38b764?style=flat-square&labelColor=333c57"> <img alt="React 19" src="https://img.shields.io/badge/React-19-41a6f6?style=flat-square&logo=react&logoColor=white&labelColor=333c57"> <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-ffcd75?style=flat-square&logo=vite&logoColor=white&labelColor=333c57"> <img alt="Backend a elección" src="https://img.shields.io/badge/backend-Supabase%20%C2%B7%20demo%20%C2%B7%20el%20tuyo-257179?style=flat-square&labelColor=333c57"> <img alt="Pixel art" src="https://img.shields.io/badge/hecho%20en-pixel%20art-ef7d57?style=flat-square&labelColor=333c57"> <img alt="En español" src="https://img.shields.io/badge/idioma-espa%C3%B1ol-b13e53?style=flat-square&labelColor=333c57">
 </p>
 
 <p align="center">
@@ -14,6 +14,7 @@
 <p align="center">
   <a href="INSTALACION.md"><b>📘 Instalarla</b></a> ·
   <a href="#-capturas">📸 Capturas</a> ·
+  <a href="#-elegí-tu-backend">🔌 Backend</a> ·
   <a href="#-cómo-funciona">⚙️ Cómo funciona</a> ·
   <a href="#-para-desarrollar">🛠️ Para desarrollar</a> ·
   <a href="#-licencia">📄 Licencia</a>
@@ -44,14 +45,22 @@ Cafetería con comida, café y mate, radio con estaciones, terraza con parrilla,
 
 </td>
 </tr>
+<tr>
+<td colspan="3" align="center">
+
+🔌 **Con el backend que quieras:** Supabase de fábrica, una demo que anda sin servidor, o tu propio servidor, base de datos y login. Ver [Elegí tu backend](#-elegí-tu-backend).
+
+</td>
+</tr>
 </table>
 
 > 🎨 Todo se dibuja con código (pixel art en Canvas) y los sonidos y la música se generan en el navegador: no hay archivos de audio.
 
 | | |
 |---|---|
-| **Stack** | Vite + React · Canvas 2D · Web Audio · WebRTC · Supabase (Auth, Postgres + RLS, Realtime, Edge Functions) |
-| **Requisitos** | Una cuenta de [Supabase](https://supabase.com) (tiene plan gratuito), Node.js 20.19 o más nuevo y un hosting con https para publicar la página. Todo explicado en **[INSTALACION.md](INSTALACION.md)**. |
+| **Stack** | Vite + React · Canvas 2D · Web Audio · WebRTC · un backend a elección (de fábrica, Supabase: Auth, Postgres + RLS, Realtime, Edge Functions) |
+| **Requisitos** | Node.js 20.19 o más nuevo, un hosting con https para publicar la página y un backend: una cuenta de [Supabase](https://supabase.com) (tiene plan gratuito) o el tuyo. Todo explicado en **[INSTALACION.md](INSTALACION.md)**. |
+| **Probarla ya** | `VITE_BACKEND=demo npm run dev`: anda entera en el navegador, sin servidor ni cuentas. Ver [Elegí tu backend](#-elegí-tu-backend). |
 
 ## 📸 Capturas
 
@@ -81,9 +90,25 @@ Cafetería con comida, café y mate, radio con estaciones, terraza con parrilla,
 
 <img src="docs/capturas/franja.png" alt="" width="100%">
 
+## 🔌 Elegí tu backend
+
+AUNARA no está atada a Supabase. Toda la app le habla a un **backend** a través de un contrato (`src/backend/contract.js`), y se elige cuál con `VITE_BACKEND` en el archivo `.env`:
+
+| `VITE_BACKEND` | Qué es | Para qué |
+|---|---|---|
+| `supabase` (de fábrica) | Supabase: login, Postgres con permisos por fila, tiempo real y Edge Functions | Usarla en serio. Es lo que explica [INSTALACION.md](INSTALACION.md) |
+| `demo` | Todo dentro del navegador, sin servidor (IndexedDB y `BroadcastChannel`) | Probarla o mostrarla: abrí dos pestañas y entrá con dos usuarios (`ana@demo.aunara`, `leo@demo.aunara`… contraseña `demo1234`). No es segura ni compartida entre computadoras |
+| el tuyo | Tu servidor, tu base de datos y tu login (Keycloak, Auth0, Entra ID, el que tengas) | Un adaptador que cumpla el contrato |
+
+```bash
+VITE_BACKEND=demo npm run dev   # probarla sin instalar nada más
+```
+
+> 🧩 Para conectarla a tu propio backend, base de datos o sistema de login: **[docs/BACKEND.md](docs/BACKEND.md)**. Explica el contrato operación por operación, el tiempo real, los permisos y todas las reglas que tiene que hacer cumplir el servidor.
+
 ## 🚀 Configuración
 
-> 📘 **Guía completa paso a paso, con requisitos, publicación y solución de problemas: [INSTALACION.md](INSTALACION.md).** Lo que sigue es el resumen.
+> 📘 **Guía completa paso a paso, con requisitos, publicación y solución de problemas: [INSTALACION.md](INSTALACION.md).** Lo que sigue es el resumen, con Supabase (el backend de fábrica).
 
 <details>
 <summary><b>Resumen en 5 pasos</b></summary>
@@ -134,10 +159,13 @@ Abrí <http://localhost:5173> y entrá con el admin. Desde **Empleados** podés 
 
 ## ⚙️ Cómo funciona
 
+> Lo que sigue describe el backend de fábrica, **Supabase**: las tablas, los RPC, las políticas (RLS) y los canales que se nombran son los suyos. Con otro backend, la app hace lo mismo a través del contrato, y las reglas que tiene que copiar tu servidor están juntas en [docs/BACKEND.md](docs/BACKEND.md#8-reglas-que-tiene-que-cumplir-el-servidor).
+
 | Qué | Cómo |
 |---|---|
 | Login | `supabase.auth.signInWithPassword` (email + contraseña) |
 | Crear/eliminar empleados | Edge Function `admin-users`: valida el JWT, verifica `role = 'admin'` y usa la service role key del lado del servidor |
+| Contraseña olvidada | El admin le pone una nueva desde *Empleados → 🔑 Contraseña* (acción `set_password` de `admin-users`, con `auth.admin.updateUserById`). Si se pide, cierra sus sesiones con `end_user_sessions()`, que sólo puede llamar la service role |
 | Permisos | RLS: todos los autenticados ven los perfiles. Cada uno sólo actualiza su propia fila, y un trigger impide que un empleado cambie su rol, su nombre o su email, y sólo le deja usar ítems desbloqueados. Los admins pueden editar todo |
 | Movimiento en vivo | Canal Realtime **privado** `office` (broadcast + presence), autorizado por RLS en `realtime.messages` |
 | Posición persistente | Se guarda en `profiles` 700 ms después de dejar de moverse y al ocultar la pestaña |
@@ -211,7 +239,9 @@ Tocá cada grupo para ver el detalle:
 - *Límites:* 10 links vigentes por persona y 20 ingresos por link. Los usuarios temporales viejos se borran cuando entra otra visita.
 - *Conexión:* videollamada y pantalla compartida son punto a punto. Con gente de afuera es más probable que alguna red lo bloquee; en ese caso hace falta un servidor TURN (`ICE_SERVERS`, `src/screenshare.js`).
 
-**Oficina activa entre pestañas:** `Office.jsx` queda siempre montada (`App.jsx`); al pasar a otra sección recibe `active={false}`: no se dibuja ni escucha el teclado, pero siguen la conexión, la videollamada, la pantalla compartida y la sala cerrada. Con la pestaña del navegador de fondo, los avisos periódicos salen de un worker (`src/ticker.js`, y `realtime.worker` en `src/supabaseClient.js`), porque Chrome frena los temporizadores comunes a uno por minuto.
+**Cambiar la contraseña:** cada uno toca su nombre, arriba a la derecha (`src/components/PasswordWindow.jsx`, que llama a `backend.auth.changePassword`). Con Supabase, pide la actual, que se comprueba volviendo a entrar con `signInWithPassword` (así no alcanza con encontrar la sesión abierta), y la nueva dos veces, de al menos 8 caracteres. La cambia con `supabase.auth.updateUser`, que también manda la actual por si el proyecto tiene activado *Require current password*. Si se deja marcado, cierra las sesiones de los otros navegadores (`signOut({ scope: 'others' })`). No usa ninguna tabla propia: es Supabase Auth. Si alguien se la olvida, un admin le pone una nueva (ver *Contraseña olvidada*, arriba).
+
+**Oficina activa entre pestañas:** `Office.jsx` queda siempre montada (`App.jsx`); al pasar a otra sección recibe `active={false}`: no se dibuja ni escucha el teclado, pero siguen la conexión, la videollamada, la pantalla compartida y la sala cerrada. Con la pestaña del navegador de fondo, los avisos periódicos salen de un worker (`src/ticker.js`, y `realtime.worker` en `src/backend/supabase.js`), porque Chrome frena los temporizadores comunes a uno por minuto.
 
 </details>
 
@@ -297,6 +327,7 @@ Para agregar o cambiar ítems: los requisitos están en la tabla `cosmetics` (se
 npm run dev       # servidor local con recarga automática (http://localhost:5173)
 npm run build     # versión para publicar, en dist/
 npm run preview   # sirve dist/ para probarla
+VITE_BACKEND=demo npm run dev   # sin Supabase: todo en el navegador
 ```
 
 Para probar sin esperar, se pueden agregar a la dirección:
@@ -309,6 +340,7 @@ Para probar sin esperar, se pueden agregar a la dirección:
 Se pueden combinar: `?hora=22:30&clima=tormenta`. Sólo cambian lo que ves vos.
 
 **Reglas del proyecto:**
+- **Backend:** los componentes usan sólo `backend` (`src/backend/index.js`), nunca Supabase directo. Una operación nueva se agrega al contrato (`src/backend/contract.js`), a los dos adaptadores (`supabase.js` y `demo.js`) y a [docs/BACKEND.md](docs/BACKEND.md).
 - **Base de datos:** todo está en un solo archivo, `supabase/migrations/20261226000000_aunara.sql`, que se tiene que poder volver a correr sin perder datos (`create … if not exists`, `create or replace`, `drop policy if exists`). Los cambios se agregan ahí, no en migraciones nuevas.
 - **Permisos:** toda tabla nueva usa `is_member()` en su política de lectura (ver *Visitas*).
 - **Gráficos:** pixel art dibujado con código, a 16 px por casillero.
@@ -320,14 +352,18 @@ Se pueden combinar: `?hora=22:30&clima=tormenta`. Sólo cambian lo que ves vos.
 ```
 INSTALACION.md            guía de instalación paso a paso
 LICENSE                   licencia MIT
+docs/BACKEND.md           cómo usar otro backend, base de datos o login
 docs/capturas/            imágenes de este README
 index.html
 public/                   logo, íconos y sprites de public/assets/modern-office/
 src/
   main.jsx                arranque: la oficina o, con un link de visita, la recepción
   App.jsx                 sesión, perfil y navegación
-  supabaseClient.js       cliente de Supabase (con la sesión de cada empleado)
-  guestClient.js          cliente aparte para las visitas
+  backend/
+    index.js              elige el backend según VITE_BACKEND
+    contract.js           el contrato: qué tiene que ofrecer cualquier backend
+    supabase.js           adaptador de Supabase (el de fábrica; las visitas tienen su propia sesión)
+    demo.js               adaptador sin servidor, para probar AUNARA
   board.js                cartelera: anuncios, cumpleaños e ingresos
   cosmetics.js            requisitos de los desbloqueables y su progreso
   dailyNotes.js           parte del día
@@ -374,6 +410,8 @@ src/
     DeskNotes.jsx         escribir y leer las notitas del escritorio
     RadioButton.jsx       elegir la estación de la radio
     Photo.jsx             cuenta regresiva y ventana de la foto grupal
+    PasswordWindow.jsx    cambiar la contraseña
+    SetPasswordWindow.jsx el admin le pone una contraseña nueva a un empleado
     SoundButton.jsx       sonido: prender, apagar, volumen y qué escuchar
     WeatherButton.jsx     clima: ciudad y prender o apagar
     Clock.jsx             hora de arriba a la derecha
@@ -404,7 +442,7 @@ src/
     arcadeGames.js        reglas y dibujo de los juegos de los arcades
 supabase/
   migrations/20261226000000_aunara.sql   base de datos completa
-  functions/admin-users/index.ts          alta y baja de empleados
+  functions/admin-users/index.ts          alta y baja de empleados, y contraseña nueva
   functions/visit/index.ts                entrada de las visitas
 ```
 

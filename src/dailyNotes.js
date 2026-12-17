@@ -1,5 +1,5 @@
 // Parte del día: una línea por persona y por día (tabla daily_notes).
-import { supabase } from './supabaseClient.js';
+import { backend } from './backend/index.js';
 
 export const NOTE_MAX = 140;
 const TZ = 'America/Argentina/Buenos_Aires'; // igual que set_daily_note() en la BD
@@ -12,8 +12,7 @@ export const weekday = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString(
 
 /** Partes de los últimos días, del más nuevo al más viejo. null si falta la migración o falló. */
 export async function fetchNotes() {
-  const { data, error } = await supabase.from('daily_notes')
-    .select('user_id, day, body, updated_at').gte('day', dayAR(4)).order('day', { ascending: false });
+  const { data, error } = await backend.dailyNotes.list(dayAR(4));
   if (error) {
     console.warn('No se pudieron leer los partes del día (¿falta la migración?):', error.message);
     return null;

@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase, functionError } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 import { SHIRT_COLORS, HAIR_COLORS, SKIN_TONES } from '../game/sprites.js';
 import CharacterPreview from './CharacterPreview.jsx';
 import Swatches from './Swatches.jsx';
 import PetSettings from './PetSettings.jsx';
 import ThemeSettings from './ThemeSettings.jsx';
+import SetPasswordWindow from './SetPasswordWindow.jsx';
 
 const EMPTY = {
   display_name: '',
@@ -22,13 +23,14 @@ export default function AdminPanel({ currentUserId }) {
   const [employees, setEmployees] = useState([]);
   const [msg, setMsg] = useState(null); // { type: 'ok' | 'error', text }
   const [busy, setBusy] = useState(false);
+  const [passwordFor, setPasswordFor] = useState(null); // empleado al que se le pone contraseña nueva
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('profiles').select('*').order('created_at');
+    const { data, error } = await backend.profiles.list();
     if (error) setMsg({ type: 'error', text: error.message });
-    else setEmployees(data);
+    else setEmployees([...data].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))));
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -37,15 +39,13 @@ export default function AdminPanel({ currentUserId }) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
-    const { data, error } = await supabase.functions.invoke('admin-users', {
-      body: { action: 'create', ...form },
-    });
+    const { data: created, error } = await backend.admin.createEmployee(form);
     setBusy(false);
     if (error) {
-      setMsg({ type: 'error', text: await functionError(error) });
+      setMsg({ type: 'error', text: error.message });
       return;
     }
-    setMsg({ type: 'ok', text: `${data.profile.display_name} se sumó a la oficina` });
+    setMsg({ type: 'ok', text: `${created.display_name} se sumó a la oficina` });
     setForm({ ...EMPTY, color: SHIRT_COLORS[Math.floor(Math.random() * SHIRT_COLORS.length)] });
     load();
   };
@@ -53,11 +53,9 @@ export default function AdminPanel({ currentUserId }) {
   const remove = async (emp) => {
     if (!window.confirm(`¿Eliminar a ${emp.display_name} (${emp.email})? Esta acción no se puede deshacer.`)) return;
     setMsg(null);
-    const { error } = await supabase.functions.invoke('admin-users', {
-      body: { action: 'delete', user_id: emp.id },
-    });
+    const { error } = await backend.admin.deleteEmployee(emp.id);
     if (error) {
-      setMsg({ type: 'error', text: await functionError(error) });
+      setMsg({ type: 'error', text: error.message });
       return;
     }
     setMsg({ type: 'ok', text: `${emp.display_name} fue eliminado` });
@@ -125,7 +123,10 @@ export default function AdminPanel({ currentUserId }) {
                 <td><span className={`badge ${emp.role}`}>{emp.role === 'admin' ? 'ADMIN' : 'EMPLEADO'}</span></td>
                 <td>
                   {emp.id !== currentUserId && (
-                    <button className="btn small danger" onClick={() => remove(emp)}>Eliminar</button>
+                    <div className="row-actions">
+                      <button className="btn small" onClick={() => setPasswordFor(emp)} title="Ponerle una contraseña nueva">🔑 Contraseña</button>
+                      <button className="btn small danger" onClick={() => remove(emp)}>Eliminar</button>
+                    </div>
                   )}
                 </td>
               </tr>
@@ -136,6 +137,7 @@ export default function AdminPanel({ currentUserId }) {
       <ThemeSettings />
       <PetSettings />
       </div>
+      {passwordFor && <SetPasswordWindow employee={passwordFor} onClose={() => setPasswordFor(null)} />}
     </main>
   );
 }

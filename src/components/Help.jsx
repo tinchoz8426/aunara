@@ -351,10 +351,18 @@ export default function Help({ isAdmin, onGoOffice }) {
           </p>
         </Section>
 
+        <Section icon="🔑" title="Tu contraseña">
+          <p>
+            Tocá <b>tu nombre</b>, arriba a la derecha, para cambiarla. Te pide la actual y la nueva dos veces (al menos 8 caracteres).
+            Si dejás marcado <b>Cerrar la sesión en los otros navegadores</b>, se sale de AUNARA en las otras computadoras o celulares donde estabas.
+          </p>
+        </Section>
+
         {isAdmin && (
           <Section icon="👔" title="Para admins">
             <ul>
               <li>En <b>Empleados</b> creás empleados nuevos (con su email y contraseña) y los eliminás.</li>
+              <li>Si alguien se olvida la contraseña, en <b>Empleados → 🔑 Contraseña</b> le ponés una nueva y se la pasás. Después la puede cambiar por una suya.</li>
               <li>En <b>Empleados → Ambiente</b> elegís la decoración de toda la oficina: Neutral, Verano, Otoño, Invierno, Primavera, Navidad, Mundial o Aniversario. Queda hasta que elijas otra.</li>
               <li>En <b>Empleados → Mascotas</b> activás o desactivás al gato y al perro para toda la oficina.</li>
               <li>En <b>Mi escritorio</b> asignás el escritorio de cada persona, incluidos los de Gerencia y las oficinas.</li>

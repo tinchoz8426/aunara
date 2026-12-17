@@ -2,31 +2,32 @@ import { useEffect, useState, useCallback } from 'react';
 import Logo from './components/Logo.jsx';
 import Clock from './components/Clock.jsx';
 import Help from './components/Help.jsx';
-import { supabase, isConfigured } from './supabaseClient.js';
+import { backend } from './backend/index.js';
 import Login from './components/Login.jsx';
 import Office from './components/Office.jsx';
 import AdminPanel from './components/AdminPanel.jsx';
 import DeskEditor from './components/DeskEditor.jsx';
 import Wardrobe from './components/Wardrobe.jsx';
+import PasswordWindow from './components/PasswordWindow.jsx';
 
 export default function App() {
   const [session, setSession] = useState(undefined); // undefined = cargando
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState('');
   const [view, setView] = useState('office');
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
-    if (!isConfigured) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
+    if (!backend.configured) return;
+    backend.auth.session().then((user) => setSession((s) => (s === undefined ? user : s)));
+    return backend.auth.onChange(setSession);
   }, []);
 
-  const userId = session?.user?.id;
+  const userId = session?.id;
 
   const loadProfile = useCallback(async () => {
     if (!userId) { setProfile(null); return; }
-    const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    const { data, error } = await backend.profiles.get(userId);
     if (error) setProfileError(error.message);
     else if (!data) setProfileError('Tu usuario no tiene perfil. Pedile al administrador que te dé de alta.');
     else { setProfileError(''); setProfile(data); }
@@ -36,15 +37,15 @@ export default function App() {
 
   const [unread, setUnread] = useState(0); // mensajes sin leer, para verlos desde las otras secciones
 
-  const logout = () => supabase.auth.signOut();
+  const logout = () => backend.auth.signOut();
 
-  if (!isConfigured) {
+  if (!backend.configured) {
     return (
       <div className="center-screen">
         <div className="pixel-box narrow">
           <h1 className="title login-logo"><Logo size={64} stacked /></h1>
-          <p>Falta configurar Supabase.</p>
-          <p className="muted">Copiá <code>.env.example</code> a <code>.env</code>, completá la URL y la anon key, y reiniciá <code>npm run dev</code>.</p>
+          <p>Falta configurar el backend.</p>
+          <p className="muted">{backend.setupHint} Después reiniciá <code>npm run dev</code>.</p>
         </div>
       </div>
     );
@@ -92,12 +93,15 @@ export default function App() {
           )}
         </nav>
         <div className="user">
-          <span>{profile.display_name}</span>
+          <button className="user-name" onClick={() => setChangingPassword(true)} title="Cambiar contraseña">
+            {profile.display_name} <span aria-hidden="true">🔑</span>
+          </button>
           <Clock />
           <span className={`badge ${profile.role}`}>{isAdmin ? 'ADMIN' : 'EMPLEADO'}</span>
           <button className="btn small danger" onClick={logout}>Salir</button>
         </div>
       </header>
+      {changingPassword && <PasswordWindow email={session.email} onClose={() => setChangingPassword(false)} />}
 
       <div className="sections">
       {view === 'admin' && isAdmin && <AdminPanel currentUserId={profile.id} />}

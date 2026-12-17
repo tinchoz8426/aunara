@@ -1,6 +1,6 @@
 // Ventana de la cartelera de la recepción.
 import { useEffect, useRef, useState } from 'react';
-import { supabase } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 import { BODY_MAX, MONTHS, NEW_DAYS, TITLE_MAX, dayOf, daysUntil, isExpired } from '../board.js';
 
 const EMPTY = { title: '', body: '', pinned: false, expires_on: '' };
@@ -30,11 +30,10 @@ export default function Board({ me, isAdmin, people, view, myBirthday, today, on
     e.preventDefault();
     if (busy || !draft.title.trim()) return;
     const row = { title: draft.title.trim(), body: draft.body.trim(), pinned: draft.pinned, expires_on: draft.expires_on || null };
-    const t = supabase.from('announcements');
-    if (await run((draft.id ? t.update(row).eq('id', draft.id) : t.insert(row)).select('id'))) setDraft(null);
+    if (await run(backend.board.saveAnnouncement(draft.id ?? null, row))) setDraft(null);
   };
   const remove = async (id) => {
-    if (await run(supabase.from('announcements').delete().eq('id', id))) setConfirm(null);
+    if (await run(backend.board.deleteAnnouncement(id))) setConfirm(null);
   };
   const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
 
@@ -179,7 +178,7 @@ function MyBirthday({ value, today, busy, run, me }) {
       className="board-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (await run(supabase.from('birthdays').upsert({ user_id: me, month, day: Math.min(day, last) }))) setOpen(false);
+        if (await run(backend.board.setBirthday(me, month, Math.min(day, last)))) setOpen(false);
       }}
     >
       <div className="board-row">
@@ -199,7 +198,7 @@ function MyBirthday({ value, today, busy, run, me }) {
       <p className="muted small">Lo ven todos. No se pide el año.</p>
       <div className="board-actions">
         <button className="btn small primary" disabled={busy}>Guardar</button>
-        {value && <button type="button" className="btn small" disabled={busy} onClick={async () => { if (await run(supabase.from('birthdays').delete().eq('user_id', me))) setOpen(false); }}>Quitar</button>}
+        {value && <button type="button" className="btn small" disabled={busy} onClick={async () => { if (await run(backend.board.clearBirthday(me))) setOpen(false); }}>Quitar</button>}
         <button type="button" className="btn small" onClick={() => setOpen(false)}>Cancelar</button>
       </div>
     </form>

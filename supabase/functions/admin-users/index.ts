@@ -3,6 +3,7 @@
 //
 //   POST { action: "create", email, password, display_name, role?, gender?, color?, hair_color?, skin_tone? }
 //   POST { action: "delete", user_id }
+//   POST { action: "set_password", user_id, password, end_sessions? }
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -110,6 +111,37 @@ Deno.serve(async (req) => {
 
     const { error: delErr } = await admin.auth.admin.deleteUser(userId);
     if (delErr) return json({ error: delErr.message }, 400);
+    return json({ ok: true });
+  }
+
+  // ---------- Poner una contraseña nueva (por ejemplo, si se la olvidó) ----------
+  if (body.action === "set_password") {
+    const userId = String(body.user_id ?? "");
+    const password = String(body.password ?? "");
+    if (!userId) return json({ error: "Falta user_id" }, 400);
+    if (userId === caller.id) {
+      return json({ error: "Para cambiar la tuya, tocá tu nombre arriba a la derecha" }, 400);
+    }
+    if (password.length < 8) return json({ error: "La contraseña debe tener al menos 8 caracteres" }, 400);
+    if (password.length > 72) return json({ error: "La contraseña puede tener hasta 72 caracteres" }, 400);
+
+    // Sólo empleados: los usuarios temporales de las visitas no tienen perfil
+    const { data: target } = await admin.from("profiles").select("id").eq("id", userId).maybeSingle();
+    if (!target) return json({ error: "No existe ese empleado" }, 404);
+
+    const { error: updErr } = await admin.auth.admin.updateUserById(userId, { password });
+    if (updErr) {
+      const weak = (updErr as { code?: string }).code === "weak_password";
+      return json({ error: weak ? "Esa contraseña es muy fácil de adivinar" : updErr.message }, 400);
+    }
+
+    // Cambiar la contraseña no cierra las sesiones abiertas: si se pide, se cierran todas
+    if (body.end_sessions !== false) {
+      const { error: endErr } = await admin.rpc("end_user_sessions", { target: userId });
+      if (endErr) {
+        return json({ ok: true, warning: "La contraseña cambió, pero no se pudieron cerrar sus sesiones abiertas" });
+      }
+    }
     return json({ ok: true });
   }
 

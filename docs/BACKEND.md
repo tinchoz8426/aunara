@@ -1,0 +1,392 @@
+# Usar AUNARA con otro backend
+
+AUNARA no depende de Supabase. La app (la oficina, el chat, la cartelera, los juegos…) le habla a un **backend** a través de un contrato fijo, y cualquier tecnología que cumpla ese contrato sirve: tu propio servidor, tu base de datos y tu sistema de login.
+
+```
+  La app (React + Canvas)
+          │  sólo usa `backend`
+          ▼
+  src/backend/contract.js   ← qué tiene que ofrecer cualquier backend
+          │
+   ┌──────┴───────┬──────────────┬──────────────────────┐
+   ▼              ▼              ▼                      ▼
+ supabase.js    demo.js       tuBackend.js   (el que escribas: Node, Django, .NET, Go...)
+ (de fábrica)   (sin servidor)
+```
+
+## Índice
+
+1. [Elegir el backend](#1-elegir-el-backend)
+2. [Los que vienen incluidos](#2-los-que-vienen-incluidos)
+3. [Qué tiene que hacer un backend](#3-qué-tiene-que-hacer-un-backend)
+4. [Escribir tu propio adaptador](#4-escribir-tu-propio-adaptador)
+5. [El contrato, operación por operación](#5-el-contrato-operación-por-operación)
+6. [Tiempo real](#6-tiempo-real)
+7. [Login y permisos](#7-login-y-permisos)
+8. [Reglas que tiene que cumplir el servidor](#8-reglas-que-tiene-que-cumplir-el-servidor)
+9. [Probarlo](#9-probarlo)
+
+---
+
+## 1. Elegir el backend
+
+En el archivo `.env`:
+
+```bash
+VITE_BACKEND=supabase   # (o vacío) el de fábrica
+VITE_BACKEND=demo       # todo dentro del navegador, sin servidor
+VITE_BACKEND=mio        # el tuyo, con el nombre con el que lo registraste
+```
+
+Como todas las variables `VITE_`, se fija al armar la página (`npm run build`): para cambiarla hay que volver a armarla. La página publicada sólo lleva el código del backend elegido.
+
+## 2. Los que vienen incluidos
+
+| Backend | Para qué | Datos | Tiempo real | Login |
+|---|---|---|---|---|
+| `supabase` | Usar AUNARA en serio. Explicado en [INSTALACION.md](../INSTALACION.md) | Postgres, con permisos por fila (RLS) | Supabase Realtime | Supabase Auth |
+| `demo` | Probarla o mostrarla sin instalar nada | IndexedDB del navegador | `BroadcastChannel` entre pestañas | Usuarios de ejemplo |
+
+**La demo** guarda todo en el navegador de quien la abre: cada navegador tiene su propia oficina y **no es segura** (cualquiera puede tocar los datos). Abriendo dos pestañas y entrando con dos usuarios distintos se ven en vivo. Usuarios: `ana@demo.aunara` (admin), `leo@demo.aunara`, `sofi@demo.aunara` y `martin@demo.aunara`, todos con la contraseña `demo1234`. Para empezar de cero, borrá los datos del sitio en el navegador.
+
+Los dos sirven de ejemplo para escribir el tuyo: `supabase.js` muestra cómo traducir el contrato a un servicio externo, y `demo.js` cómo implementar cada regla en código.
+
+## 3. Qué tiene que hacer un backend
+
+Cuatro cosas:
+
+1. **Login**: entrar con email y contraseña (o con tu sistema: ver [Login y permisos](#7-login-y-permisos)), saber quién está conectado, cambiar la contraseña.
+2. **Datos**: unas 15 colecciones (perfiles, chat, escritorios, cartelera, notitas, visitas…) y unas 45 operaciones sobre ellas. La forma de cada dato está en la [sección 5](#5-el-contrato-operación-por-operación); la base de Supabase (`supabase/migrations/20261226000000_aunara.sql`) es la referencia completa, con tipos y límites.
+3. **Reglas**: quién puede hacer qué, límites y antitrampa. **Las tiene que hacer cumplir el servidor**: la app también las respeta, pero cualquiera puede saltearla y hablarle directo al backend. Están todas en la [sección 8](#8-reglas-que-tiene-que-cumplir-el-servidor).
+4. **Tiempo real**: canales donde los empleados conectados se mandan mensajes y anuncian su estado (presencia), y avisos cuando cambia un dato. Ver [sección 6](#6-tiempo-real).
+
+Lo que **no** pasa por el backend: las videollamadas y compartir pantalla van directo entre navegadores (WebRTC); el backend sólo lleva los mensajes para conectarlos. El clima sale de Open-Meteo. Los sonidos, la música y los juegos se generan en el navegador.
+
+### Una arquitectura posible
+
+```
+ Navegador ──HTTPS──►  API REST (Node/Express, Django, Spring, .NET, Go, Laravel...)  ──►  tu base (Postgres, MySQL, SQL Server, Mongo...)
+     │                       ▲
+     └──WebSocket──►  servidor de tiempo real (Socket.IO, ws, Centrifugo, o un servicio: Ably, Pusher...)
+     │
+     └──OIDC──►  proveedor de login (Keycloak, Auth0, Microsoft Entra ID, Google Workspace, Okta...) o el tuyo
+```
+
+Cada operación del contrato pasa a ser un pedido a tu API (por ejemplo, `chat.send` → `POST /chat`), y cada canal en vivo, una "sala" de tu servidor de WebSocket.
+
+## 4. Escribir tu propio adaptador
+
+1. Creá `src/backend/mio.js` con una función que devuelva el objeto del contrato:
+
+   ```js
+   import { ok, fail } from './contract.js';
+
+   export function createMioBackend(env) {
+     const api = env.VITE_MIO_API_URL; // tus variables, con prefijo VITE_
+     if (!api) return { id: 'mio', configured: false, setupHint: 'Falta VITE_MIO_API_URL en el archivo .env.' };
+
+     // Un ayudante para tu API: devuelve { data, error } como pide el contrato
+     const call = async (method, path, body) => {
+       try {
+         const res = await fetch(`${api}${path}`, {
+           method, credentials: 'include',
+           headers: { 'Content-Type': 'application/json' },
+           body: body === undefined ? undefined : JSON.stringify(body),
+         });
+         const json = await res.json().catch(() => null);
+         return res.ok ? ok(json) : fail(json?.error ?? 'No se pudo completar', json?.code);
+       } catch {
+         return fail('No se pudo conectar con el servidor. Revisá tu conexión.', 'network');
+       }
+     };
+
+     return {
+       id: 'mio',
+       configured: true,
+       auth: {
+         async session() { const r = await call('GET', '/auth/me'); return r.data ?? null; },
+         onChange(cb) { /* avisar cuando entra o sale */ return () => {}; },
+         signIn: (email, password) => call('POST', '/auth/login', { email, password }),
+         signOut: () => call('POST', '/auth/logout'),
+         changePassword: (p) => call('POST', '/auth/password', p),
+       },
+       chat: {
+         load: () => call('GET', '/chat'),
+         send: (m) => call('POST', '/chat', m),
+         markRead: (peer) => call('POST', `/chat/${peer}/read`),
+       },
+       // ... el resto de las secciones
+     };
+   }
+   ```
+
+2. Registralo en `src/backend/index.js`:
+
+   ```js
+   const ADAPTERS = {
+     supabase: () => import('./supabase.js').then((m) => m.createSupabaseBackend),
+     demo: () => import('./demo.js').then((m) => m.createDemoBackend),
+     mio: () => import('./mio.js').then((m) => m.createMioBackend),
+   };
+   ```
+
+3. Poné `VITE_BACKEND=mio` en el `.env` y corré `npm run dev`.
+
+Si a tu adaptador le falta alguna operación, la consola del navegador lo avisa al arrancar (`El backend "mio" no cumple el contrato. Le falta: ...`).
+
+**Consejo:** empezá copiando `demo.js`, que ya tiene todas las operaciones con sus reglas, y reemplazá de a una sección por llamadas a tu servidor. Así la app anda desde el primer momento.
+
+## 5. El contrato, operación por operación
+
+Reglas generales:
+
+- Toda operación es `async` y devuelve `{ data, error }`. `error` es `null` si salió bien, o `{ message, code? }`. **`message` se muestra tal cual**: tiene que estar en castellano y sin tecnicismos.
+- Los ids de personas son textos (en Supabase, uuid). Las fechas, textos ISO 8601 (`2026-12-17T15:30:00Z`); los días, `AAAA-MM-DD`.
+- "La persona conectada" es quien inició sesión; el servidor la saca de la sesión, nunca de lo que mande la app.
+
+### `auth`: la sesión
+
+| Operación | Devuelve | Notas |
+|---|---|---|
+| `session()` | `{ id, email }` o `null` | **Sin** envolver en `{ data, error }` |
+| `onChange(cb)` | función para dejar de escuchar | Llama a `cb({ id, email })` al entrar y `cb(null)` al salir (también si la sesión vence o la cierran desde otro lado) |
+| `signIn(email, password)` | — | Códigos: `invalid_credentials` (mensaje: "Email o contraseña incorrectos"), `rate_limited` |
+| `signOut()` | — | |
+| `changePassword({ email, current, next, signOutOthers })` | — | Tiene que comprobar `current`. Códigos: `invalid_credentials`, `same_password`, `weak_password`, `rate_limited`. Con `signOutOthers`, cierra las otras sesiones de esa persona |
+
+### `admin`: sólo administradores
+
+| Operación | Devuelve |
+|---|---|
+| `createEmployee({ email, password, display_name, role, gender, color, hair_color, skin_tone })` | El perfil creado |
+| `deleteEmployee(id)` | — |
+| `setPassword(id, password, { endSessions })` | `{ warning? }` |
+
+### `profiles`: personas y posiciones
+
+Un **perfil** es: `id, email, display_name, role ('admin' | 'employee'), color, hair_color, skin_tone, gender ('male' | 'female'), hair_style, shirt_style, accessory, x, y, direction ('up' | 'down' | 'left' | 'right'), created_at`.
+
+| Operación | Devuelve | Notas |
+|---|---|---|
+| `list()` | todos los perfiles | |
+| `get(id)` | un perfil o `null` | `null` = esa cuenta no es un empleado |
+| `update(id, changes)` | el perfil actualizado | La apariencia ("Mi personaje") |
+| `savePosition(id, { x, y, dir })` | — | Al caminar. Cuenta pasos y zonas para los desbloqueos |
+| `teleport({ x, y, dir })` | — | "Ir a...": guarda la posición **sin** contar pasos |
+| `checkin()` | — | Una vez al entrar: cuenta los días distintos |
+
+### `unlocks`: ropa y objetos que se desbloquean
+
+| Operación | Devuelve |
+|---|---|
+| `catalog()` | `[{ kind, id, name, requirement, req_value, req_zone, sort }]`. `kind`: `hair`, `shirt`, `accessory`, `desk_item`, `desk_mat`. `requirement`: `free`, `steps`, `coffee`, `days`, `zone`. El catálogo completo está en el archivo SQL |
+| `mine()` | `[{ kind, id }]` desbloqueados por la persona conectada |
+| `stats(id)` | `{ steps, coffees, days_active, visited_meeting, visited_kitchen }` o `null` |
+
+### `rooms`: salas con puerta ("Ocupado")
+
+| Operación | Devuelve |
+|---|---|
+| `locks()` | `[{ room, locked_by }]`. `room`: `office_1` … `office_4` |
+| `lock(room)` / `unlock(room)` | — |
+
+### `chat`
+
+Un **mensaje** es: `id` (número que crece), `sender`, `recipient` (`null` = general), `body`, `created_at`, `read_at`.
+
+| Operación | Devuelve |
+|---|---|
+| `load()` | Los mensajes del general **de hoy** y los privados de la persona conectada |
+| `send({ sender, recipient, body })` | El mensaje guardado |
+| `markRead(peer)` | — Marca leídos los privados que `peer` le mandó a la persona conectada |
+
+### `desks`: escritorio propio
+
+| Operación | Devuelve |
+|---|---|
+| `load()` | `{ desks: [{ id, owner }], setups: [{ user_id, left_item, right_item, mat }] }`. El `id` de un escritorio es `"x-y"`, igual que `DESKS` en `src/game/map.js` |
+| `mySetup(id)` | `{ left_item, right_item, mat }` o `null` |
+| `saveSetup({ left, right, mat })` | — |
+| `claim(deskId \| null, userId)` | — Mudarse (o, para un admin, asignar o dejar sin escritorio) |
+
+### `dailyNotes`: parte del día
+
+| Operación | Devuelve |
+|---|---|
+| `list(desdeDia)` | `[{ user_id, day, body, updated_at }]`, del más nuevo al más viejo |
+| `set(body)` | — Texto vacío = borra el de hoy |
+
+### `deskNotes`: notitas en el escritorio
+
+| Operación | Devuelve |
+|---|---|
+| `marks()` | `[{ recipient, notes }]`: cuántas tiene cada escritorio, **sin texto ni remitente** |
+| `mine(id)` | `[{ id, sender, body, created_at }]` las de la persona conectada |
+| `leave(to, body)` / `remove(noteId)` | — |
+
+### `board`: cartelera
+
+| Operación | Devuelve |
+|---|---|
+| `load(ingresosDesde)` | `{ announcements: [{ id, author, title, body, pinned, expires_on, created_at }], birthdays: [{ user_id, month, day }], joined: [{ id, created_at }] }` |
+| `saveAnnouncement(id \| null, { title, body, pinned, expires_on })` | `[{ id }]`; vacío si no se pudo (por ejemplo, no es admin) |
+| `deleteAnnouncement(id)` | — |
+| `setBirthday(userId, month, day)` / `clearBirthday(userId)` | — |
+
+### `settings`: ajustes de toda la oficina
+
+| Operación | Devuelve |
+|---|---|
+| `get()` | `{ cat, dog, theme }` o `null`. `theme`: `neutral`, `summer`, `autumn`, `winter`, `spring`, `christmas`, `worldcup`, `anniversary` |
+| `update(changes)` | `[{ id }]`; vacío si no es admin |
+
+### `visits`: links para gente de afuera (lado del empleado)
+
+| Operación | Devuelve |
+|---|---|
+| `list()` | `{ visits: [{ id, host, name, room, expires_at, ended_at, created_at }], guests: [{ user_id, visit_id, name, color, gender, zone }] }`. Sólo las vigentes y las visitas que siguen adentro |
+| `create({ name, room, hours })` | `{ id, token }`. El token va en el link: `/#visita=<token>`, 64 caracteres hexadecimales |
+| `token(visitId)` | el token o `null` |
+| `end(visitId)` | — |
+
+### `guest`: la página de una visita
+
+La visita no es un empleado: tiene una sesión aparte, que dura lo que la pestaña, y sólo ve la recepción y su sala.
+
+| Operación | Devuelve |
+|---|---|
+| `info(token)` | `{ name, room, host, expires_at }` del link |
+| `enter(token, { name, color, gender })` | — Entra y queda con sesión de visita |
+| `current()` | `{ id, name, room, expires_at, host, guest: { id, name, color, gender, zone }, seats: ["x,y"], pets: { cat, dog }, theme }` o `null` si terminó |
+| `move(zone)` | — `zone`: `reception` o `room` |
+| `leave()` / `signOut()` | — |
+| `channel(name)` | Un canal en vivo como `live.channel`, con la sesión de la visita |
+
+## 6. Tiempo real
+
+### Canales: `live.channel(name, { presenceKey })`
+
+Devuelve un objeto con:
+
+| Método | Qué hace |
+|---|---|
+| `.on(event, cb)` | Escucha un evento; `cb(payload)` |
+| `.onPresence(cb)` | `cb({ id: estado })` cada vez que alguien entra, sale o cambia su estado. Incluye a la propia persona |
+| `.open(cb)` | Se conecta. `cb('online')` al conectar (y al reconectar), `cb('error')` o `cb('closed')` si se corta |
+| `.send(event, payload)` | Manda a los demás. **Nunca vuelve a quien lo mandó** |
+| `.track(estado)` | Anuncia el estado propio (presencia). Si la persona se desconecta, desaparece para los demás |
+| `.close()` | Se va del canal |
+
+Hay dos tipos de canal:
+
+- **`office`**: sólo empleados (nunca visitas). `presenceKey` es el id de la persona.
+  - Eventos: `move`, `react`, `pet`, `notes`, `photo`, `duel`, `share-join`, `share-leave`, `share-signal`, `share-stop`, `call-invite`, `call-cancel`, `call-accept`, `call-decline`, `call-signal`, `call-media`, `call-end`.
+  - Estado de presencia: `{ online_at, item, action, emoji, avail, place, focus, sharing, inCall, duel, radio }`.
+- **`visit:<id>`**: los empleados y las visitas **de ese link**, mientras esté vigente. Sin presencia. Eventos: `v-hello`, `v-state`, `v-gone`, y los `share-*` y `call-*`.
+
+El servidor sólo tiene que repartir: no interpreta los mensajes. Sí tiene que **controlar quién entra a cada canal**.
+
+### Cambios de datos: `live.changes(tablas, cb, onReady)`
+
+Avisa cuando cambia un dato que la persona puede ver: `cb({ table, type: 'INSERT' | 'UPDATE' | 'DELETE', new, old })`. `new` es la fila nueva y `old` la anterior (alcanza con su id). Devuelve una función para dejar de escuchar. `onReady` se llama al conectar y al reconectar: la app aprovecha para volver a leer todo.
+
+Las tablas que escucha la app: `profiles`, `room_locks`, `office_settings`, `desks`, `desk_setups`, `daily_notes`, `desk_notes`, `visits`, `guests`, `birthdays`, `announcements` y `chat_messages`. Para casi todas alcanza con avisar *que* cambió algo, porque la app vuelve a leer. Las excepciones son:
+
+- `profiles`, que necesita la fila nueva (o el id, si se borró);
+- `chat_messages`, que necesita el mensaje nuevo;
+- `desk_notes` y `announcements`, que usan `recipient`, `sender` y `author`, y `title`, para avisar.
+
+## 7. Login y permisos
+
+- **Roles**: `admin` y `employee`, en el perfil. Un admin puede todo lo de un empleado y además lo marcado como "admin" en la sección 8.
+- **Empleado = tiene perfil.** Una cuenta sin perfil (por ejemplo, una visita) no tiene que poder leer nada de la oficina.
+- **Visitas**: entran con el token del link y reciben una sesión temporal, que sólo sirve para `guest.*` y su canal `visit:<id>`.
+
+**Con un proveedor externo** (Keycloak, Auth0, Microsoft Entra ID, Google Workspace, Okta…) por OpenID Connect:
+
+- `signIn` puede redirigir al proveedor en lugar de usar la contraseña.
+- `changePassword` puede devolver un error con el link a la página de cuenta del proveedor.
+- El servidor crea el perfil la primera vez que alguien entra (o lo crea un admin) y le da el rol.
+
+La pantalla de entrada actual pide email y contraseña: si tu login es sólo por redirección, adaptá `src/components/Login.jsx` para mostrar un botón "Entrar con…".
+
+## 8. Reglas que tiene que cumplir el servidor
+
+Esta es la lista de lo que hoy hace cumplir la base de Supabase. Un backend propio tiene que hacer lo mismo **del lado del servidor**.
+
+**Lectura**
+- Sólo los empleados (con perfil) leen datos de la oficina.
+- Chat: el general, sólo el de hoy (hora de Argentina; el general se borra todos los días). Los privados, sólo quien los mandó y quien los recibió.
+- Notitas: el texto, sólo quien la dejó y quien la recibe. Cuántas tiene cada escritorio lo ven todos.
+- Los tokens de las visitas no se leen de la lista: sólo los devuelven `create` y `token`, a quien la creó o a un admin.
+
+**Perfil**
+- Cada uno cambia sólo su apariencia y su posición. Nombre, email y rol, sólo un admin.
+- Peinado, remera y accesorio, sólo si están desbloqueados (los admins tienen todo).
+
+**Pasos, cafés y días** (los desbloqueos)
+- Los pasos se cuentan en el servidor a partir de las posiciones guardadas, con tope por tiempo: como mucho 1 casillero cada 120 ms y 60 por guardado. `teleport` no suma pasos.
+- Café: cuando la persona queda en (46,16) o (47,16), frente a las cafeteras. Como mucho uno por minuto.
+- Zonas: la sala de reuniones (x 37–56, y 1–10) y la cafetería (x 37–56, y 15–24).
+- Días: `checkin` suma uno por día distinto.
+- Las estadísticas sólo las escribe el servidor.
+
+**Movimiento**
+- Con una sala cerrada no se entra ni se sale de ella: si alguien lo intenta, su posición queda como estaba.
+- En la silla de un escritorio con dueño sólo se sienta el dueño.
+
+**Salas cerradas**
+- Se cierran sólo estando adentro.
+- Las libera quien la cerró, quien esté adentro o un admin.
+
+**Chat**
+- Hasta 500 caracteres.
+- Como mucho 8 mensajes cada 10 segundos por persona.
+- No se mandan privados a uno mismo.
+
+**Escritorios**
+- Al darse de alta, cada empleado recibe uno libre de los espacios de trabajo.
+- Cada uno se muda sólo a uno libre de los espacios de trabajo. Asignar a otro, dejar sin escritorio o asignar los de las oficinas: sólo un admin.
+- Decorar sólo con objetos desbloqueados.
+
+**Parte del día**
+- Uno por persona y por día, de hasta 140 caracteres.
+- Se borran los de más de 30 días.
+
+**Notitas**
+- Entre 1 y 200 caracteres. No a uno mismo.
+- Como mucho 3 sin leer de la misma persona y 12 por escritorio.
+- Las tira quien la recibió o la despega quien la dejó. Vencen a los 30 días.
+
+**Cartelera**
+- Anuncios: sólo los admins (título hasta 80 caracteres, texto hasta 600).
+- Cumpleaños: cada uno el suyo.
+
+**Ajustes**
+- Sólo los admins.
+
+**Visitas**
+- Links: los crea un empleado, duran de 1 hora a 7 días, como mucho 10 vigentes por persona y 20 ingresos por link. Los termina quien lo creó o un admin.
+- Una visita entra a la sala sólo si la puerta está abierta.
+
+**Administración**
+- Crear, borrar y cambiar contraseñas de empleados: sólo admins.
+- Nadie se borra a sí mismo.
+
+**Canales en vivo**
+- `office`, sólo empleados.
+- `visit:<id>`, empleados y las visitas de ese link mientras esté vigente.
+
+## 9. Probarlo
+
+- **Con la demo**: `VITE_BACKEND=demo npm run dev`, abrí dos pestañas y entrá con dos usuarios. Es la forma más rápida de ver cómo se tiene que comportar cada cosa.
+- **Tu adaptador**: la consola avisa si le falta alguna operación. Después probá en este orden:
+  1. entrar y salir;
+  2. ver a otro conectado y moverse;
+  3. el chat;
+  4. la cartelera;
+  5. "Mi personaje" y "Mi escritorio";
+  6. las notitas;
+  7. una visita con su link;
+  8. el panel Empleados.
+- **Seguridad**: probá las reglas de la sección 8 hablándole a tu servidor **sin** la app (con `curl` o Postman). Si algo se puede hacer así, se puede hacer.

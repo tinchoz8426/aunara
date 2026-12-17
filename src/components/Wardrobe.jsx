@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 import { SHIRT_COLORS, HAIR_COLORS, SKIN_TONES, GENDERS } from '../game/sprites.js';
 import { KIND_FIELD, KIND_LABEL, requirementText, requirementProgress, unlockKey, DESK_KINDS } from '../cosmetics.js';
 import CharacterPreview from './CharacterPreview.jsx';
@@ -22,9 +22,9 @@ export default function Wardrobe({ profile, onSaved }) {
   useEffect(() => {
     (async () => {
       const [cat, unl, st] = await Promise.all([
-        supabase.from('cosmetics').select('*').order('sort'),
-        supabase.rpc('my_unlocked_cosmetics'),
-        supabase.from('player_stats').select('*').eq('user_id', profile.id).maybeSingle(),
+        backend.unlocks.catalog(),
+        backend.unlocks.mine(),
+        backend.unlocks.stats(profile.id),
       ]);
       const err = cat.error || unl.error || st.error;
       if (err) setMsg({ type: 'error', text: err.message });
@@ -51,7 +51,7 @@ export default function Wardrobe({ profile, onSaved }) {
   const save = async () => {
     setSaving(true);
     setMsg(null);
-    const { data, error } = await supabase.from('profiles').update(draft).eq('id', profile.id).select().single();
+    const { data, error } = await backend.profiles.update(profile.id, draft);
     setSaving(false);
     if (error) { setMsg({ type: 'error', text: error.message }); return; }
     onSaved(data);

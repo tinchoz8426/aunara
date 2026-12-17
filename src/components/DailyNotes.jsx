@@ -1,6 +1,6 @@
 // Panel "Parte del día": escribir el propio y leer el de todos.
 import { useState } from 'react';
-import { supabase } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 import { NOTE_MAX, notesOf, weekday } from '../dailyNotes.js';
 
 const hhmm = (iso) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -17,7 +17,7 @@ export default function DailyNotes({ me, roster, notes, today, onSaved }) {
     if (!dirty || busy) return;
     setBusy(true);
     setMsg(null);
-    const { error } = await supabase.rpc('set_daily_note', { p_body: text });
+    const { error } = await backend.dailyNotes.set(text);
     if (!error) await onSaved();
     setBusy(false);
     setMsg(error ? { type: 'error', text: error.message } : { type: 'success', text: text.trim() ? 'Listo, ya lo ven todos' : 'Borraste tu parte de hoy' });

@@ -7,6 +7,15 @@ Esta guía explica, paso a paso, qué hace falta para tener tu propia oficina AU
 > 2. **El servidor**, que es [Supabase](https://supabase.com): guarda los usuarios, los mensajes y los escritorios, y conecta en vivo a todos los que están en la oficina.
 >
 > Cada empresa u organización que use AUNARA tiene **su propio** proyecto de Supabase y su propia página. Los datos no se comparten con nadie más.
+>
+> **¿No querés usar Supabase?** Esta guía usa Supabase porque es lo que viene armado, pero AUNARA puede usar tu propio servidor, tu base de datos y tu sistema de login: está explicado en [docs/BACKEND.md](docs/BACKEND.md). Y si sólo querés verla funcionando, sin crear ninguna cuenta, hacé el paso 1 y después:
+>
+> ```bash
+> npm install
+> VITE_BACKEND=demo npm run dev
+> ```
+>
+> Abrí la dirección que aparece y entrá con `ana@demo.aunara` y la contraseña `demo1234`. Los datos quedan sólo en tu navegador.
 
 ---
 
@@ -120,7 +129,7 @@ AUNARA usa dos funciones que corren en Supabase (*Edge Functions*). Están en la
 
 | Función | ¿Es obligatoria? | Para qué |
 |---|---|---|
-| `admin-users` | **Sí** | Que el administrador pueda crear y eliminar empleados |
+| `admin-users` | **Sí** | Que el administrador pueda crear y eliminar empleados, y ponerles una contraseña nueva |
 | `visit` | No, sólo si vas a usar **visitas** | Que gente de afuera entre con un link temporal a la recepción y a una sala |
 
 ### Opción A: desde el panel de Supabase (sin instalar nada)
@@ -181,6 +190,7 @@ La página necesita saber cuál es tu proyecto de Supabase. Eso va en un archivo
 3. Abrí `.env` con tu editor y completalo:
 
    ```ini
+   VITE_BACKEND=supabase
    VITE_SUPABASE_URL=https://abcdefgh.supabase.co
    VITE_SUPABASE_ANON_KEY=tu-clave-anon-o-publishable
    ```
@@ -224,7 +234,7 @@ Esto crea la carpeta `dist/`. Esa carpeta **es** la página: lo que se sube al h
 |---|---|
 | Comando de build (*Build command*) | `npm run build` |
 | Carpeta a publicar (*Output directory*) | `dist` |
-| Variables de entorno (*Environment variables*) | `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, con los mismos valores del paso 6 |
+| Variables de entorno (*Environment variables*) | `VITE_BACKEND`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, con los mismos valores del paso 6 |
 
 Las variables se cargan en el panel del hosting, no en el repositorio: el archivo `.env` **no se sube**.
 
@@ -243,6 +253,9 @@ Las variables se cargan en el panel del hosting, no en el repositorio: el archiv
 1. Entrá con el administrador y abrí **Empleados**.
 2. Creá a cada persona con su nombre, su email y una contraseña inicial. Podés elegirle el personaje o dejar que lo elija después.
 3. Pasale a cada uno la dirección de la página, su email y su contraseña.
+4. Pediles que, al entrar, la cambien por una suya: tocando su nombre, arriba a la derecha.
+
+**Si alguien se olvida la contraseña:** en **Empleados**, tocá **🔑 Contraseña** al lado de su nombre. Te propone una al azar (o escribís otra), y al guardarla te la muestra para que se la pases por un medio privado. Si dejás marcado *Cerrar sus sesiones abiertas*, se sale de AUNARA en todos lados.
 
 Cada empleado recibe automáticamente un escritorio libre (hay 48 en los espacios de trabajo). Los de Gerencia y las oficinas los asigna un administrador.
 
@@ -320,10 +333,11 @@ Además de tu propio proyecto de Supabase, la página se conecta con:
 
 | Qué pasa | Por qué | Qué hacer |
 |---|---|---|
-| La página dice **"Falta configurar Supabase"** | No encuentra el `.env`, o está incompleto | Revisá el paso 6. Después reiniciá `npm run dev`, o volvé a correr `npm run build` y subila |
+| La página dice **"Falta configurar el backend"** | No encuentra el `.env`, o está incompleto (o `VITE_BACKEND` tiene un nombre que no existe) | Revisá el paso 6. Después reiniciá `npm run dev`, o volvé a correr `npm run build` y subila |
 | No puedo entrar: **"Invalid login credentials"** | Email o contraseña incorrectos, o el usuario no está confirmado | En **Authentication → Users**, revisá que exista y que esté confirmado |
 | Entro, pero **no veo el panel Empleados** | Tu usuario no es administrador | Corré el SQL del paso 5 y volvé a entrar |
 | **No puedo crear empleados** | Falta publicar la función `admin-users`, o tiene otro nombre | Paso 4. El nombre tiene que ser exactamente `admin-users` |
+| **"Acción desconocida" al cambiarle la contraseña a alguien** | La función `admin-users` publicada es de una versión anterior | Volvé a publicarla (paso 4) y a correr el archivo de la base (paso 3) |
 | En la consola del navegador (`F12`) aparece **"¿falta la migración?"** | La base no está creada o es de una versión anterior | Volvé a correr el archivo SQL completo (paso 3) |
 | **No veo moverse a los demás** o el estado dice *error* | La base no tiene los permisos del canal en vivo | Volvé a correr el archivo SQL. Revisá también que el proyecto no esté pausado |
 | Las **visitas** no pueden entrar con el link | Falta la función `visit`, o tiene **Verify JWT** activado | Paso 4, función `visit` |

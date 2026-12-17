@@ -1,8 +1,7 @@
 // Lo que ve una visita que entra con un link temporal: la recepción y una sala, nada más.
 // No usa ninguna tabla: los datos salen del RPC my_visit y del canal de su visita (src/visits.js).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { guestDb as db } from '../guestClient.js';
-import { functionError } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 import { OfficeGame } from '../game/engine.js';
 import { DEFAULTS } from '../settings.js';
 import { VISIT_ROOMS, inVisitZone, visitZoneAt } from '../game/map.js';
@@ -17,6 +16,14 @@ import Swatches from './Swatches.jsx';
 import Logo from './Logo.jsx';
 
 const TOKEN_KEY = 'aunara.visita.token';
+
+// Las operaciones de la visita: si fallan, cortan con el mensaje para mostrar
+async function must(op) {
+  const { data, error } = await op;
+  if (error?.code === 'network') throw new Error('No se pudo abrir la invitación. Revisá tu conexión y recargá la página; si sigue igual, avisale a quien te invitó.');
+  if (error) throw new Error(error.message);
+  return data;
+}
 
 const Card = ({ children }) => (
   <div className="center-screen">
@@ -33,47 +40,37 @@ export default function Guest({ token }) {
   const [visit, setVisit] = useState(null); // my_visit()
   const [error, setError] = useState('');
 
-  const call = useCallback(async (body) => {
-    const { data, error: err } = await db.functions.invoke('visit', { body: { token, ...body } });
-    if (err?.name === 'FunctionsFetchError') throw new Error('No se pudo abrir la invitación. Revisá tu conexión y recargá la página; si sigue igual, avisale a quien te invitó.');
-    if (err) throw new Error(await functionError(err));
-    return data;
-  }, [token]);
 
   // Si recargó la página, sigue adentro
   useEffect(() => {
     let off = false;
     (async () => {
       try {
-        const { data } = await db.auth.getSession();
-        if (data.session && sessionStorage.getItem(TOKEN_KEY) === token) {
-          const { data: v } = await db.rpc('my_visit');
+        if (sessionStorage.getItem(TOKEN_KEY) === token) {
+          const { data: v } = await backend.guest.current();
           if (off) return;
           if (v) { setVisit(v); setStep('inside'); return; }
         }
-        const { visit: info } = await call({ action: 'info' });
+        const info = await must(backend.guest.info(token));
         if (!off) { setInvite(info); setStep('form'); }
       } catch (e) {
         if (!off) { setError(e.message); setStep('error'); }
       }
     })();
     return () => { off = true; };
-  }, [token, call]);
+  }, [token]);
 
   const enter = async (form) => {
-    const cred = await call({ action: 'enter', ...form });
-    const { error: err } = await db.auth.signInWithPassword(cred);
-    if (err) throw err;
+    await must(backend.guest.enter(token, form));
     sessionStorage.setItem(TOKEN_KEY, token);
-    const { data: v, error: e2 } = await db.rpc('my_visit');
-    if (e2) throw e2;
+    const v = await must(backend.guest.current());
     if (!v) throw new Error('La visita terminó');
     setVisit(v);
     setStep('inside');
   };
   const finish = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY);
-    db.auth.signOut({ scope: 'local' });
+    backend.guest.signOut();
     setStep('ended');
   }, []);
 
@@ -144,7 +141,7 @@ function Inside({ visit, onEnd }) {
     let myZone = 'reception';
     const seen = new Map();
     const spot = VISIT_ROOMS[visit.room];
-    const send = (event, payload) => { if (ready) channel.send({ type: 'broadcast', event, payload }); };
+    const send = (event, payload) => { if (ready) channel.send(event, payload); };
 
     const game = new OfficeGame(canvasRef.current, {
       onPlayerClick: (id, x, y) => setCard(id ? { id, x, y } : null),
@@ -173,7 +170,7 @@ function Inside({ visit, onEnd }) {
       if (going) return;
       going = true;
       setBusy(true);
-      const { error } = await db.rpc('guest_enter', { p_zone: to });
+      const { error } = await backend.guest.move(to);
       going = false;
       if (off) return;
       setBusy(false);
@@ -249,7 +246,7 @@ function Inside({ visit, onEnd }) {
       vcall.destroy();
     };
     const check = async () => {
-      const { data, error } = await db.rpc('my_visit');
+      const { data, error } = await backend.guest.current();
       if (off || error) return;
       if (!data) { stop(); onEnd(); return; }
       game.setPets(data.pets ?? DEFAULTS); // ¿un admin cambió algo?
@@ -257,19 +254,18 @@ function Inside({ visit, onEnd }) {
     };
     actions.current.leave = async () => {
       stop();
-      await db.rpc('leave_visit');
+      await backend.guest.leave();
       onEnd();
     };
     (async () => {
-      await db.rpc('guest_enter', { p_zone: 'reception' }); // si recargó estando en la sala
-      await db.realtime.setAuth();
+      await backend.guest.move('reception'); // si recargó estando en la sala
       if (off) return;
-      channel = db.channel(`visit:${visit.id}`, { config: { private: true, broadcast: { self: false } } });
-      VISIT_EVENTS.forEach((event) => channel.on('broadcast', { event }, ({ payload }) => receive(event, payload)));
-      channel.subscribe((s) => {
+      channel = backend.guest.channel(`visit:${visit.id}`);
+      VISIT_EVENTS.forEach((event) => channel.on(event, (payload) => receive(event, payload)));
+      channel.open((s) => {
         if (off) return;
-        ready = s === 'SUBSCRIBED';
-        setStatus(ready ? 'online' : s === 'CLOSED' ? 'desconectado' : 'error');
+        ready = s === 'online';
+        setStatus(ready ? 'online' : s === 'closed' ? 'desconectado' : 'error');
         if (ready) { send('v-hello', { id: me }); publish(); } else check();
       });
     })();
@@ -288,7 +284,7 @@ function Inside({ visit, onEnd }) {
       stop();
       off = true;
       game.stop();
-      if (channel) db.removeChannel(channel);
+      if (channel) channel.close();
     };
   }, [visit, me, onEnd]);
 

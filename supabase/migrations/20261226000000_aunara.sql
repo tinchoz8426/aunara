@@ -445,6 +445,15 @@ create trigger protect_profile_fields
   before update on public.profiles
   for each row execute function public.protect_profile_fields();
 
+-- Cierra todas las sesiones de una persona: no puede renovar su acceso y vuelve a la pantalla de entrada
+-- en menos de una hora. La usa la Edge Function admin-users cuando un admin le pone una contraseña nueva.
+create or replace function public.end_user_sessions(target uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from auth.sessions where user_id = target;
+$$;
+revoke execute on function public.end_user_sessions(uuid) from public, anon, authenticated;
+grant execute on function public.end_user_sessions(uuid) to service_role;
+
 -- =========================================================
 -- 5. Salas con puerta ("Ocupado")
 -- * Quien está adentro de Oficina 1, 2, 4 o la Sala chica puede cerrar la puerta.

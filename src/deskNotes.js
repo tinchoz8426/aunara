@@ -1,11 +1,11 @@
 // Notitas en el escritorio: un papelito pegado en la mesa de alguien (tabla desk_notes).
-import { supabase } from './supabaseClient.js';
+import { backend } from './backend/index.js';
 
 export const DESK_NOTE_MAX = 200;
 
 /** Quiénes tienen papelitos y cuántos: Map id -> cantidad. Lo ven todos; el texto no. null si falta la migración o falló. */
 export async function fetchNoteMarks() {
-  const { data, error } = await supabase.rpc('desk_note_marks');
+  const { data, error } = await backend.deskNotes.marks();
   if (error) {
     console.warn('No se pudieron leer las notitas (¿falta la migración?):', error.message);
     return null;
@@ -15,20 +15,19 @@ export async function fetchNoteMarks() {
 
 /** Las que me dejaron, de la más vieja a la más nueva. null si falló. */
 export async function fetchMyNotes(me) {
-  const { data, error } = await supabase.from('desk_notes')
-    .select('id, sender, body, created_at').eq('recipient', me).order('created_at', { ascending: true });
+  const { data, error } = await backend.deskNotes.mine(me);
   return error ? null : data;
 }
 
 /** Deja una notita. Devuelve el texto del error, o null si salió bien. */
 export async function leaveNote(to, body) {
-  const { error } = await supabase.rpc('leave_desk_note', { p_to: to, p_body: body });
+  const { error } = await backend.deskNotes.leave(to, body);
   if (!error) return null;
   return /entre 1 y|notitas|lleno|No se puede/.test(error.message) ? error.message : 'No se pudo dejar la notita. Probá de nuevo.';
 }
 
 export async function removeNote(id) {
-  const { error } = await supabase.rpc('remove_desk_note', { p_id: id });
+  const { error } = await backend.deskNotes.remove(id);
   return !error;
 }
 

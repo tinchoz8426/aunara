@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Logo from './Logo.jsx';
-import { supabase } from '../supabaseClient.js';
+import { backend } from '../backend/index.js';
 import CharacterPreview from './CharacterPreview.jsx';
 
 export default function Login() {
@@ -13,11 +13,9 @@ export default function Login() {
     e.preventDefault();
     setError('');
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await backend.auth.signIn(email.trim(), password);
     setLoading(false);
-    if (error) {
-      setError(error.message === 'Invalid login credentials' ? 'Email o contraseña incorrectos' : error.message);
-    }
+    if (error) setError(error.code === 'rate_limited' ? 'Demasiados intentos. Esperá unos minutos y probá de nuevo.' : error.message);
   };
 
   return (
@@ -31,6 +29,7 @@ export default function Login() {
           <CharacterPreview look={{ color: '#2ecc71', hair_color: '#111111', skin_tone: '#8d5524' }} animate dir="right" />
         </div>
         <p className="muted">Iniciá sesión para entrar a la oficina</p>
+        {backend.loginHint && <p className="login-hint">{backend.loginHint}</p>}
 
         <label>
           Email

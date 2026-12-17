@@ -9,6 +9,7 @@
 //   share-* y call-*                      igual que en el canal "office" (pantalla compartida y videollamadas)
 import { CALL_EVENTS } from './videocall.js';
 import { every } from './ticker.js';
+import { backend } from './backend/index.js';
 import { VISIT_ROOMS, inVisitZone, visitZoneAt } from './game/map.js';
 
 export const HEARTBEAT_MS = 8000;
@@ -27,17 +28,13 @@ export const guestLook = ({ color, gender }) => ({
 export const until = (iso) => new Date(iso).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** { visits, guests } o null si falta la migración o falló. */
-export async function fetchVisits(supabase) {
-  const [v, g] = await Promise.all([
-    supabase.from('visits').select('id, host, name, room, expires_at, ended_at, created_at').is('ended_at', null)
-      .gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
-    supabase.from('guests').select('user_id, visit_id, name, color, gender, zone').is('left_at', null),
-  ]);
-  if (v.error || g.error) {
-    console.warn('No se pudieron leer las visitas (¿falta la migración?):', (v.error || g.error).message);
+export async function fetchVisits() {
+  const { data, error } = await backend.visits.list();
+  if (error) {
+    console.warn('No se pudieron leer las visitas (¿falta la migración?):', error.message);
     return null;
   }
-  return { visits: v.data, guests: g.data };
+  return data;
 }
 
 /**
@@ -50,8 +47,8 @@ export class VisitHub {
    * getState: () => { id, x, y, dir, ... } | null · onGuest: (guest, { x, y, dir, inCall }) => void
    * onGone: (guestId) => void · onSignal: (event, payload) => void
    */
-  constructor({ supabase, getState, onGuest, onGone, onSignal }) {
-    Object.assign(this, { supabase, getState, onGuest, onGone, onSignal });
+  constructor({ getState, onGuest, onGone, onSignal }) {
+    Object.assign(this, { getState, onGuest, onGone, onSignal });
     this.rooms = new Map(); // id de la visita -> { visit, channel, ready, shown }
     this.guests = new Map(); // id de la persona -> fila de guests
     this.live = new Map(); // id de la persona -> { state, at, shown }
@@ -66,7 +63,7 @@ export class VisitHub {
     for (const [id, r] of this.rooms) {
       if (active.has(id)) continue;
       this.rooms.delete(id);
-      this.supabase.removeChannel(r.channel);
+      r.channel.close();
     }
     for (const id of [...this.live.keys()]) if (!this.guests.has(id)) this._drop(id);
     for (const [id, visit] of active) if (!this.rooms.has(id)) this._join(id, visit);
@@ -75,14 +72,14 @@ export class VisitHub {
   }
 
   _join(id, visit) {
-    const channel = this.supabase.channel(`visit:${id}`, { config: { private: true, broadcast: { self: false } } });
+    const channel = backend.live.channel(`visit:${id}`);
     const r = { visit, channel, ready: false, shown: false };
     this.rooms.set(id, r);
-    VISIT_EVENTS.forEach((event) => channel.on('broadcast', { event }, ({ payload }) => this._receive(id, event, payload)));
-    channel.subscribe((s) => {
-      r.ready = s === 'SUBSCRIBED';
+    VISIT_EVENTS.forEach((event) => channel.on(event, (payload) => this._receive(id, event, payload)));
+    channel.open((status) => {
+      r.ready = status === 'online';
       if (!r.ready) return;
-      channel.send({ type: 'broadcast', event: 'v-hello', payload: { id: this.getState()?.id } }); // que las visitas que ya están avisen
+      channel.send('v-hello', { id: this.getState()?.id }); // que las visitas que ya están avisen
       this.publish();
     });
   }
@@ -133,21 +130,21 @@ export class VisitHub {
     if (!s) return;
     if (visitZoneAt(r.visit.room, s.x, s.y)) {
       r.shown = true;
-      r.channel.send({ type: 'broadcast', event: 'v-state', payload: { ...s, sharing: s.sharing === r.visit.room } });
+      r.channel.send('v-state', { ...s, sharing: s.sharing === r.visit.room });
     } else if (r.shown) {
       r.shown = false;
-      r.channel.send({ type: 'broadcast', event: 'v-gone', payload: { id: s.id } });
+      r.channel.send('v-gone', { id: s.id });
     }
   }
 
   /** Señales para una visita. Devuelve true si el destinatario es una visita (no hay que mandarlo a "office"). */
   send(event, payload) {
     if (!payload.to) { // para todos (share-stop)
-      for (const r of this.rooms.values()) if (r.ready && r.shown) r.channel.send({ type: 'broadcast', event, payload });
+      for (const r of this.rooms.values()) if (r.ready && r.shown) r.channel.send(event, payload);
       return false;
     }
     const guest = this.guests.get(payload.to);
-    if (guest) this.rooms.get(guest.visit_id)?.channel.send({ type: 'broadcast', event, payload });
+    if (guest) this.rooms.get(guest.visit_id)?.channel.send(event, payload);
     return Boolean(guest);
   }
 
@@ -155,8 +152,8 @@ export class VisitHub {
     this.stopTimer();
     const id = this.getState()?.id;
     for (const r of this.rooms.values()) {
-      if (r.ready && r.shown) r.channel.send({ type: 'broadcast', event: 'v-gone', payload: { id } });
-      this.supabase.removeChannel(r.channel);
+      if (r.ready && r.shown) r.channel.send('v-gone', { id });
+      r.channel.close();
     }
     this.rooms.clear();
   }
