@@ -78,13 +78,13 @@ AUNARA es gratis y de código abierto. Los servicios que usa tienen planes gratu
 **Con Git:**
 
 ```bash
-git clone https://github.com/TU-USUARIO/aunara.git
+git clone https://github.com/tinchoz8426/aunara.git
 cd aunara
 ```
 
 **Sin Git:** en la página del repositorio, tocá **Code → Download ZIP**, descomprimilo y abrí una terminal dentro de esa carpeta.
 
-> Reemplazá `TU-USUARIO/aunara` por la dirección real del repositorio. También en el README (el link de la demo, `https://TU-USUARIO.github.io/aunara/`).
+> Si hiciste tu propia copia del proyecto (un *fork*), usá la dirección de tu repositorio.
 
 AUNARA se distribuye con la [licencia MIT](LICENSE): podés usarla, modificarla y distribuirla, también en una empresa, manteniendo el aviso de copyright.
 

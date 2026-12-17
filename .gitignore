@@ -3,3 +3,7 @@ dist
 .env
 .env.local
 supabase/.temp
+
+# Sólo para quien desarrolla: respaldos, pruebas de dibujo y herramientas locales
+preview/
+.claude/

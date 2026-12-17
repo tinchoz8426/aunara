@@ -18,6 +18,7 @@
   <a href="#-elegí-tu-backend">🔌 Backend</a> ·
   <a href="#como-funciona">⚙️ Cómo funciona</a> ·
   <a href="#para-desarrollar">🛠️ Para desarrollar</a> ·
+  <a href="#-colaborar">🤝 Colaborar</a> ·
   <a href="#-licencia">📄 Licencia</a>
 </p>
 
@@ -105,7 +106,7 @@ AUNARA no está atada a Supabase. Toda la app le habla a un **backend** a travé
 VITE_BACKEND=demo npm run dev   # probarla sin instalar nada más
 ```
 
-**Demo pública.** `.github/workflows/demo.yml` publica la demo en GitHub Pages cada vez que cambia la rama `main`. Para activarla, una sola vez: en GitHub, *Settings → Pages → Build and deployment → Source: GitHub Actions*. Es una página estática, sin claves ni servidor. Cada visitante tiene su oficina de prueba guardada en su navegador, así que pueden probarla muchas empresas a la vez sin cruzarse. En la entrada se elige con quién entrar con un clic, y *Empezar de cero* la deja como nueva. Para verse "de a varios" se abren varias pestañas; dos computadoras distintas no se ven entre sí.
+La [demo online](https://tinchoz8426.github.io/aunara/) es esta misma versión, publicada en GitHub Pages ([cómo publicar la tuya](docs/BACKEND.md#demo-pública-en-github-pages)).
 
 > 🧩 Para conectarla a tu propio backend, base de datos o sistema de login: **[docs/BACKEND.md](docs/BACKEND.md)**. Explica el contrato operación por operación, el tiempo real, los permisos y todas las reglas que tiene que hacer cumplir el servidor.
 
@@ -326,6 +327,33 @@ Para agregar o cambiar ítems: los requisitos están en la tabla `cosmetics` (se
 
 <img src="docs/capturas/franja.png" alt="" width="100%">
 
+## 🚧 Limitaciones
+
+- **Videollamadas de a dos**, directas entre las dos computadoras. Entre redes muy cerradas pueden no conectar, y hace falta un servidor TURN.
+- **Avisos sólo con la pestaña abierta.** Con AUNARA cerrada no llegan (haría falta Web Push).
+- **Una sola zona horaria** para todo el equipo: viene en hora de Argentina.
+- **Sólo en español.**
+- **48 escritorios** en los espacios de trabajo. Si hay más personas, entran igual, pero sin escritorio propio.
+- **Clima:** Open-Meteo es gratis sólo para uso no comercial. Una empresa tiene que ver sus planes o cambiar de servicio.
+- **La demo** vive en cada navegador: sirve para probarla, no para trabajar. Dos computadoras no se ven entre sí.
+
+Detalle y soluciones en [INSTALACION.md](INSTALACION.md#limitaciones-conocidas).
+
+## 🌎 Adaptarla a otro país
+
+AUNARA viene pensada para un equipo en Argentina. Para usarla en otro lugar:
+
+| Qué | Dónde |
+|---|---|
+| Zona horaria (cuándo se limpia el chat general y cuándo cambia el día del parte) | `America/Argentina/Buenos_Aires` en `supabase/migrations/20261226000000_aunara.sql`, `src/dailyNotes.js` y `src/components/Chat.jsx` |
+| Ciudad para el día y la noche | `LAT` y `LON` en `src/daylight.js` |
+| Ciudad del clima por defecto | `HOME` en `src/weather.js` (cada persona puede elegir la suya) |
+| Nombre y logo | `index.html`, `src/components/Logo.jsx`, `public/logo.svg` y los íconos de `public/` |
+
+Más en [INSTALACION.md](INSTALACION.md#adaptarla-a-tu-organización).
+
+<img src="docs/capturas/franja.png" alt="" width="100%">
+
 <a id="para-desarrollar"></a>
 
 ## 🛠️ Para desarrollar
@@ -456,12 +484,28 @@ supabase/
 
 </details>
 
+## 🤝 Colaborar
+
+¡Toda ayuda suma! Errores, ideas, dibujos, traducciones o código.
+
+- **Encontraste un error o tenés una idea:** abrí un [issue](https://github.com/tinchoz8426/aunara/issues). Para un error, contá qué hiciste, qué esperabas y qué pasó, con el navegador que usás y, si podés, una captura.
+- **Querés cambiar algo:**
+  1. Hacé un *fork*, creá una rama y probá tu cambio con `VITE_BACKEND=demo npm run dev`.
+  2. Antes de mandarlo, corré `npm run build`.
+  3. Abrí un *pull request* contando qué cambia y por qué. Si es algo grande, conviene abrir primero un issue para charlarlo.
+- **Reglas:** seguí las de [Para desarrollar](#para-desarrollar). Lo más importante:
+  - las pantallas usan sólo `backend`;
+  - los cambios a la base van en el único archivo SQL, que se tiene que poder volver a correr;
+  - los textos van en castellano, cortos y sin tecnicismos.
+- **Problemas de seguridad:** no los publiques en un issue. Avisá en privado desde la pestaña *Security → Report a vulnerability* del repositorio.
+
+Al colaborar, aceptás que tu aporte se publique con la misma licencia MIT.
+
 ## 📄 Licencia
 
 [MIT](LICENSE) © 2026 Enzo Martín Zotti. Podés usarlo, copiarlo, modificarlo y distribuirlo, también con fines comerciales, siempre que mantengas el aviso de copyright y la licencia.
 
 **De terceros:**
-- La skill `.claude/skills/codixel` es de mankidev, con su propia licencia MIT (`.claude/skills/codixel/LICENSE`).
 - La tipografía [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), de CodeMan38, se carga desde Google Fonts con licencia SIL Open Font License.
 - Los datos del clima son de [Open-Meteo](https://open-meteo.com/), con licencia CC BY 4.0 (el crédito aparece en el botón del clima).
 
