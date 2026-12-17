@@ -15,7 +15,7 @@ Esta guía explica, paso a paso, qué hace falta para tener tu propia oficina AU
 > VITE_BACKEND=demo npm run dev
 > ```
 >
-> Abrí la dirección que aparece y entrá con `ana@demo.aunara` y la contraseña `demo1234`. Los datos quedan sólo en tu navegador.
+> Abrí la dirección que aparece y elegí con quién entrar (Ana es la admin). Los datos quedan sólo en tu navegador.
 
 ---
 
@@ -84,7 +84,7 @@ cd aunara
 
 **Sin Git:** en la página del repositorio, tocá **Code → Download ZIP**, descomprimilo y abrí una terminal dentro de esa carpeta.
 
-> Reemplazá `TU-USUARIO/aunara` por la dirección real del repositorio.
+> Reemplazá `TU-USUARIO/aunara` por la dirección real del repositorio. También en el README (el link de la demo, `https://TU-USUARIO.github.io/aunara/`).
 
 AUNARA se distribuye con la [licencia MIT](LICENSE): podés usarla, modificarla y distribuirla, también en una empresa, manteniendo el aviso de copyright.
 

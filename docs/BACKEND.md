@@ -38,7 +38,7 @@ VITE_BACKEND=demo       # todo dentro del navegador, sin servidor
 VITE_BACKEND=mio        # el tuyo, con el nombre con el que lo registraste
 ```
 
-Como todas las variables `VITE_`, se fija al armar la página (`npm run build`): para cambiarla hay que volver a armarla. La página publicada sólo lleva el código del backend elegido.
+El nombre va en minúsculas. Como todas las variables `VITE_`, se fija al armar la página (`npm run build`): para cambiarla hay que volver a armarla. La página publicada sólo lleva el código del backend elegido.
 
 ## 2. Los que vienen incluidos
 
@@ -47,7 +47,16 @@ Como todas las variables `VITE_`, se fija al armar la página (`npm run build`):
 | `supabase` | Usar AUNARA en serio. Explicado en [INSTALACION.md](../INSTALACION.md) | Postgres, con permisos por fila (RLS) | Supabase Realtime | Supabase Auth |
 | `demo` | Probarla o mostrarla sin instalar nada | IndexedDB del navegador | `BroadcastChannel` entre pestañas | Usuarios de ejemplo |
 
-**La demo** guarda todo en el navegador de quien la abre: cada navegador tiene su propia oficina y **no es segura** (cualquiera puede tocar los datos). Abriendo dos pestañas y entrando con dos usuarios distintos se ven en vivo. Usuarios: `ana@demo.aunara` (admin), `leo@demo.aunara`, `sofi@demo.aunara` y `martin@demo.aunara`, todos con la contraseña `demo1234`. Para empezar de cero, borrá los datos del sitio en el navegador.
+**La demo** guarda todo en el navegador de quien la abre: cada navegador tiene su propia oficina, así que se puede publicar para que la prueben muchos a la vez sin que nadie afecte a otro (ver [Demo pública](#demo-pública-en-github-pages)). **No es segura** para usarla en serio: cualquiera puede tocar sus propios datos. Abriendo dos pestañas y entrando con dos personas distintas se ven en vivo. En la entrada hay un botón por persona (Ana es la admin) y *Empezar de cero*.
+
+### Demo pública en GitHub Pages
+
+El repositorio trae `.github/workflows/demo.yml`, que arma la demo y la publica en GitHub Pages cada vez que cambia la rama `main`. Para activarla, una sola vez: en GitHub, *Settings → Pages → Build and deployment → Source: GitHub Actions*. Queda en `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
+
+- No usa ninguna clave ni servidor: es una página estática.
+- Cada visitante tiene su propia oficina de prueba, guardada en su navegador. Nadie ve ni cambia la de otro, y no hay nada que limpiar ni que pagar aunque la abra mucha gente.
+- Para probarla "de a varios" se abren varias pestañas en el mismo navegador, una por persona. Dos computadoras distintas no se ven entre sí: para eso hace falta un backend con servidor.
+- En la pantalla de entrada hay un botón por persona de ejemplo y *Empezar de cero*, que borra la oficina de prueba de ese navegador.
 
 Los dos sirven de ejemplo para escribir el tuyo: `supabase.js` muestra cómo traducir el contrato a un servicio externo, y `demo.js` cómo implementar cada regla en código.
 
@@ -81,8 +90,8 @@ Cada operación del contrato pasa a ser un pedido a tu API (por ejemplo, `chat.s
    ```js
    import { ok, fail } from './contract.js';
 
-   export function createMioBackend(env) {
-     const api = env.VITE_MIO_API_URL; // tus variables, con prefijo VITE_
+   export function createMioBackend() {
+     const api = import.meta.env.VITE_MIO_API_URL; // tus variables, con prefijo VITE_
      if (!api) return { id: 'mio', configured: false, setupHint: 'Falta VITE_MIO_API_URL en el archivo .env.' };
 
      // Un ayudante para tu API: devuelve { data, error } como pide el contrato
@@ -124,11 +133,13 @@ Cada operación del contrato pasa a ser un pedido a tu API (por ejemplo, `chat.s
 
    ```js
    const ADAPTERS = {
-     supabase: () => import('./supabase.js').then((m) => m.createSupabaseBackend),
-     demo: () => import('./demo.js').then((m) => m.createDemoBackend),
-     mio: () => import('./mio.js').then((m) => m.createMioBackend),
+     supabase: NAME === 'supabase' && (() => import('./supabase.js').then((m) => m.createSupabaseBackend)),
+     demo: NAME === 'demo' && (() => import('./demo.js').then((m) => m.createDemoBackend)),
+     mio: NAME === 'mio' && (() => import('./mio.js').then((m) => m.createMioBackend)),
    };
    ```
+
+   El `NAME === 'mio' &&` hace que la página armada lleve sólo el backend elegido.
 
 3. Poné `VITE_BACKEND=mio` en el `.env` y corré `npm run dev`.
 

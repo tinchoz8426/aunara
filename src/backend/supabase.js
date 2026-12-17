@@ -77,9 +77,9 @@ function liveChanges(client, tables, onChange, onReady) {
   return () => client.removeChannel(ch);
 }
 
-export function createSupabaseBackend(env) {
-  const url = env.VITE_SUPABASE_URL;
-  const key = env.VITE_SUPABASE_ANON_KEY;
+export function createSupabaseBackend() {
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
   if (!url || !key) {
     return {
       id: 'supabase',

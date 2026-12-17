@@ -9,13 +9,19 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const [resetting, setResetting] = useState(false);
+  const demo = backend.demo;
+
+  const signIn = async (mail, pass) => {
     setError('');
     setLoading(true);
-    const { error } = await backend.auth.signIn(email.trim(), password);
+    const { error } = await backend.auth.signIn(mail, pass);
     setLoading(false);
     if (error) setError(error.code === 'rate_limited' ? 'Demasiados intentos. Esperá unos minutos y probá de nuevo.' : error.message);
+  };
+  const submit = (e) => {
+    e.preventDefault();
+    signIn(email.trim(), password);
   };
 
   return (
@@ -28,20 +34,49 @@ export default function Login() {
           <CharacterPreview look={{ color: '#3498db', hair_color: '#d4a017', skin_tone: '#ffdbac', gender: 'female', hair_style: 'long' }} animate dir="left" />
           <CharacterPreview look={{ color: '#2ecc71', hair_color: '#111111', skin_tone: '#8d5524' }} animate dir="right" />
         </div>
-        <p className="muted">Iniciá sesión para entrar a la oficina</p>
-        {backend.loginHint && <p className="login-hint">{backend.loginHint}</p>}
+        {demo ? (
+          <div className="demo-login">
+            <p className="demo-title">Oficina de prueba</p>
+            <p className="muted small">Es tuya y vive sólo en este navegador: nadie más la ve ni la cambia. Elegí con quién entrar.</p>
+            <div className="demo-people">
+              {demo.people.map((p) => (
+                <button key={p.email} type="button" className="demo-person" disabled={loading} onClick={() => signIn(p.email, demo.password)}>
+                  <CharacterPreview look={p.look} scale={2} />
+                  <span>{p.name}</span>
+                  {p.admin && <small>admin</small>}
+                </button>
+              ))}
+            </div>
+            <p className="muted small">Para verte con alguien más, abrí otra pestaña y entrá con otra persona.</p>
+          </div>
+        ) : (
+          <p className="muted">Iniciá sesión para entrar a la oficina</p>
+        )}
 
-        <label>
-          Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-        </label>
-        <label>
-          Contraseña
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-        </label>
+        {!demo && (
+          <>
+            <label>
+              Email
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+            </label>
+            <label>
+              Contraseña
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+            </label>
+          </>
+        )}
 
         {error && <p className="error">{error}</p>}
-        <button className="btn primary" disabled={loading}>{loading ? 'Entrando...' : '▶ Entrar'}</button>
+        {!demo && <button className="btn primary" disabled={loading}>{loading ? 'Entrando...' : '▶ Entrar'}</button>}
+        {demo && (
+          <p className="demo-reset muted small">
+            {resetting ? (
+              <>¿Borrar todo lo que hiciste en la demo? <button type="button" className="link" onClick={demo.reset}>Sí, empezar de cero</button> · <button type="button" className="link" onClick={() => setResetting(false)}>No</button></>
+            ) : (
+              <button type="button" className="link" onClick={() => setResetting(true)}>↺ Empezar de cero</button>
+            )}
+          </p>
+        )}
       </form>
     </div>
   );

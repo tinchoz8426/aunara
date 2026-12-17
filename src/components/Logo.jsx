@@ -3,7 +3,7 @@
 export default function Logo({ size = 32, stacked = false, className = '' }) {
   return (
     <span className={`brand ${stacked ? 'stacked' : ''} ${className}`}>
-      <img src="/logo.svg" width={size} height={size} alt="" className="brand-icon" />
+      <img src={`${import.meta.env.BASE_URL}logo.svg`} width={size} height={size} alt="" className="brand-icon" />
       <span className="brand-name" style={{ fontSize: Math.max(10, Math.round(size * (stacked ? 0.3 : 0.4))) }}>
         <span className="brand-word">AUNARA</span>
       </span>

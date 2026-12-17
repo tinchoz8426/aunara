@@ -98,6 +98,7 @@ export default function App() {
           </button>
           <Clock />
           <span className={`badge ${profile.role}`}>{isAdmin ? 'ADMIN' : 'EMPLEADO'}</span>
+          {backend.demo && <span className="badge demo" title="Oficina de prueba: vive sólo en este navegador">DEMO</span>}
           <button className="btn small danger" onClick={logout}>Salir</button>
         </div>
       </header>

@@ -7,24 +7,27 @@
 // docs/BACKEND.md), sumalo a ADAPTERS con un nombre y poné ese nombre en VITE_BACKEND.
 import { missingParts } from './contract.js';
 
-// Cada adaptador se carga sólo si se eligió: la versión publicada no lleva el código de los otros
+const NAME = import.meta.env.VITE_BACKEND || 'supabase';
+
+// Cada adaptador se carga sólo si se eligió. Como NAME se fija al armar la página, los demás ni siquiera se
+// incluyen: la demo publicada no lleva el código de Supabase, ni Supabase el de la demo.
+// Cada adaptador lee sus propias variables de import.meta.env.
 const ADAPTERS = {
-  supabase: () => import('./supabase.js').then((m) => m.createSupabaseBackend),
-  demo: () => import('./demo.js').then((m) => m.createDemoBackend),
+  supabase: NAME === 'supabase' && (() => import('./supabase.js').then((m) => m.createSupabaseBackend)),
+  demo: NAME === 'demo' && (() => import('./demo.js').then((m) => m.createDemoBackend)),
 };
 
-async function pick(env) {
-  const name = (env.VITE_BACKEND || 'supabase').trim().toLowerCase();
-  const load = ADAPTERS[name];
+async function pick() {
+  const load = ADAPTERS[NAME];
   if (!load) {
-    return { id: name, configured: false, setupHint: `No existe el backend "${name}". Los que hay: ${Object.keys(ADAPTERS).join(', ')}. Revisá VITE_BACKEND en el archivo .env.` };
+    return { id: NAME, configured: false, setupHint: `No existe el backend "${NAME}". Los que hay: ${Object.keys(ADAPTERS).join(', ')} (en minúsculas). Revisá VITE_BACKEND en el archivo .env.` };
   }
-  const b = (await load())(env);
+  const b = (await load())();
   if (b.configured) {
     const missing = missingParts(b);
-    if (missing.length) console.error(`El backend "${name}" no cumple el contrato. Le falta: ${missing.join(', ')}`);
+    if (missing.length) console.error(`El backend "${NAME}" no cumple el contrato. Le falta: ${missing.join(', ')}`);
   }
   return b;
 }
 
-export const backend = await pick(import.meta.env);
+export const backend = await pick();

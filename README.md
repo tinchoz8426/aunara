@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://TU-USUARIO.github.io/aunara/"><b>🎮 Probala online</b></a> ·
   <a href="INSTALACION.md"><b>📘 Instalarla</b></a> ·
   <a href="#-capturas">📸 Capturas</a> ·
   <a href="#-elegí-tu-backend">🔌 Backend</a> ·
@@ -60,7 +61,7 @@ Cafetería con comida, café y mate, radio con estaciones, terraza con parrilla,
 |---|---|
 | **Stack** | Vite + React · Canvas 2D · Web Audio · WebRTC · un backend a elección (de fábrica, Supabase: Auth, Postgres + RLS, Realtime, Edge Functions) |
 | **Requisitos** | Node.js 20.19 o más nuevo, un hosting con https para publicar la página y un backend: una cuenta de [Supabase](https://supabase.com) (tiene plan gratuito) o el tuyo. Todo explicado en **[INSTALACION.md](INSTALACION.md)**. |
-| **Probarla ya** | `VITE_BACKEND=demo npm run dev`: anda entera en el navegador, sin servidor ni cuentas. Ver [Elegí tu backend](#-elegí-tu-backend). |
+| **Probarla ya** | **[Demo online](https://TU-USUARIO.github.io/aunara/)**, sin instalar ni crear cuentas. Cada uno tiene su propia oficina de prueba: nadie ve ni cambia la de otro. También en tu computadora: `VITE_BACKEND=demo npm run dev`. |
 
 ## 📸 Capturas
 
@@ -97,12 +98,14 @@ AUNARA no está atada a Supabase. Toda la app le habla a un **backend** a travé
 | `VITE_BACKEND` | Qué es | Para qué |
 |---|---|---|
 | `supabase` (de fábrica) | Supabase: login, Postgres con permisos por fila, tiempo real y Edge Functions | Usarla en serio. Es lo que explica [INSTALACION.md](INSTALACION.md) |
-| `demo` | Todo dentro del navegador, sin servidor (IndexedDB y `BroadcastChannel`) | Probarla o mostrarla: abrí dos pestañas y entrá con dos usuarios (`ana@demo.aunara`, `leo@demo.aunara`… contraseña `demo1234`). No es segura ni compartida entre computadoras |
+| `demo` | Todo dentro del navegador, sin servidor (IndexedDB y `BroadcastChannel`) | Probarla o mostrarla: abrí dos pestañas y entrá con dos personas distintas. No es segura ni compartida entre computadoras |
 | el tuyo | Tu servidor, tu base de datos y tu login (Keycloak, Auth0, Entra ID, el que tengas) | Un adaptador que cumpla el contrato |
 
 ```bash
 VITE_BACKEND=demo npm run dev   # probarla sin instalar nada más
 ```
+
+**Demo pública.** `.github/workflows/demo.yml` publica la demo en GitHub Pages cada vez que cambia la rama `main`. Para activarla, una sola vez: en GitHub, *Settings → Pages → Build and deployment → Source: GitHub Actions*. Es una página estática, sin claves ni servidor. Cada visitante tiene su oficina de prueba guardada en su navegador, así que pueden probarla muchas empresas a la vez sin cruzarse. En la entrada se elige con quién entrar con un clic, y *Empezar de cero* la deja como nueva. Para verse "de a varios" se abren varias pestañas; dos computadoras distintas no se ven entre sí.
 
 > 🧩 Para conectarla a tu propio backend, base de datos o sistema de login: **[docs/BACKEND.md](docs/BACKEND.md)**. Explica el contrato operación por operación, el tiempo real, los permisos y todas las reglas que tiene que hacer cumplir el servidor.
 
@@ -352,6 +355,7 @@ Se pueden combinar: `?hora=22:30&clima=tormenta`. Sólo cambian lo que ves vos.
 ```
 INSTALACION.md            guía de instalación paso a paso
 LICENSE                   licencia MIT
+.github/workflows/demo.yml  publica la demo en GitHub Pages
 docs/BACKEND.md           cómo usar otro backend, base de datos o login
 docs/capturas/            imágenes de este README
 index.html

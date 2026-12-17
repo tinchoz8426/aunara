@@ -1,7 +1,7 @@
 // Sprites de oficina de public/assets/modern-office/ (objects/ y tiles/), un PNG por objeto.
 // Si una imagen no carga, tiles.js dibuja ese mueble a mano (procedural).
 
-const BASE = '/assets/modern-office/';
+const BASE = `${import.meta.env.BASE_URL}assets/modern-office/`;
 const FILES = {
   // objetos
   bookshelf: 'objects/bookshelf.png',

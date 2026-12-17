@@ -9,7 +9,7 @@
 // Repite las reglas de la base (supabase/migrations/...sql) para que se comporte igual, no para proteger nada.
 // Para empezar de cero: borrar la base "aunara-demo" de IndexedDB (o los datos del sitio).
 import catalogSql from '../../supabase/migrations/20261226000000_aunara.sql?raw';
-import { DESKS, SPAWN, roomAt, zoneAt } from '../game/map.js';
+import { DESKS, SPAWN, roomAt, seatAt, zoneAt } from '../game/map.js';
 import { every } from '../ticker.js';
 import { ok, fail } from './contract.js';
 
@@ -48,10 +48,16 @@ function seed() {
     desk_setups: [], chat_messages: [], desk_notes: [], daily_notes: [], announcements: [], birthdays: [], room_locks: [],
     visits: [], guests: [], settings: { cat: true, dog: true, theme: 'neutral' }, seq: { chat: 0, note: 0, ann: 0 },
   };
-  PEOPLE.forEach((p, i) => addPerson(db, {
-    email: p.email, password: PASSWORD, display_name: p.name, role: p.role ?? 'employee', gender: p.gender,
-    color: p.color, hair_color: p.hair_color, skin_tone: p.skin_tone, hair_style: p.hair_style ?? 'short', x: SPAWN.x + i, y: SPAWN.y,
-  }));
+  PEOPLE.forEach((p) => {
+    const id = addPerson(db, {
+      email: p.email, password: PASSWORD, display_name: p.name, role: p.role ?? 'employee', gender: p.gender,
+      color: p.color, hair_color: p.hair_color, skin_tone: p.skin_tone, hair_style: p.hair_style ?? 'short',
+    });
+    // Cada uno arranca sentado en su escritorio, así la oficina no amanece con todos apilados en la entrada
+    const desk = db.desks.find((d) => d.owner === id);
+    const profile = db.profiles.find((x) => x.id === id);
+    if (desk) Object.assign(profile, { x: desk.seat_x, y: desk.seat_y, direction: seatAt(desk.seat_x, desk.seat_y)?.dir ?? 'down' });
+  });
   db.announcements.push({
     id: ++db.seq.ann, author: db.profiles[0].id, title: '¡Bienvenidos a la demo de AUNARA!', pinned: true, expires_on: null, created_at: now(),
     body: 'Todo pasa dentro de tu navegador. Abrí otra pestaña, entrá con otro usuario y se van a ver en vivo.',
@@ -80,9 +86,27 @@ let opened = null;
 const idb = () => (opened ??= new Promise((resolve, reject) => {
   const req = indexedDB.open('aunara-demo', 1);
   req.onupgradeneeded = () => req.result.createObjectStore('office');
-  req.onsuccess = () => resolve(req.result);
+  req.onsuccess = () => {
+    req.result.onversionchange = () => req.result.close(); // otra pestaña la está borrando ("Empezar de cero")
+    resolve(req.result);
+  };
   req.onerror = () => reject(req.error);
 }));
+
+// "Empezar de cero": borra la oficina y lo que la app guardó en este navegador, en todas las pestañas.
+// Sólo las claves de AUNARA: en un hosting compartido (como github.io) puede haber otras páginas.
+async function resetAll() {
+  dbBus.postMessage({ reset: true });
+  (await opened)?.close();
+  await new Promise((done) => {
+    const req = indexedDB.deleteDatabase('aunara-demo');
+    req.onsuccess = req.onerror = req.onblocked = () => done();
+  });
+  for (const store of [localStorage, sessionStorage]) {
+    Object.keys(store).filter((k) => k.startsWith('aunara.')).forEach((k) => store.removeItem(k));
+  }
+  location.reload();
+}
 let queue = null; // avisos de cambios de la transacción en curso: salen recién cuando quedó guardada
 async function run(mode, fn) {
   const store = await idb();
@@ -111,6 +135,7 @@ const tx = async (fn) => { await ready(); return run('readwrite', fn); };
 const dbBus = new BroadcastChannel('aunara.demo.db');
 const listeners = new Set();
 const deliver = (msg) => {
+  if (msg.reset) { sessionStorage.removeItem(SESSION); location.reload(); return; }
   if (msg.end && msg.end.user === session() && msg.end.tab !== TAB) { signOutHere(); return; }
   if (msg.table) listeners.forEach((l) => l(msg));
 };
@@ -266,7 +291,12 @@ export function createDemoBackend() {
   return {
     id: 'demo',
     configured: true,
-    loginHint: `Demo: entrá con ana@demo.aunara (admin), leo@demo.aunara, sofi@demo.aunara o martin@demo.aunara. Contraseña: ${PASSWORD}.`,
+    // Optativo en el contrato: la pantalla de entrada muestra un botón por persona y "Empezar de cero"
+    demo: {
+      people: PEOPLE.map(({ name, email, role, ...look }) => ({ name, email, admin: role === 'admin', look })),
+      password: PASSWORD,
+      reset: resetAll,
+    },
 
     auth: {
       async session() { return userOf(await read(), session()); },

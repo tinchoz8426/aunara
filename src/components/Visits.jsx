@@ -94,6 +94,7 @@ export default function Visits({ me, isAdmin, nameOf, data, onReload, onClose })
         <div className="visit-link" role="status">
           <span>{link.copied ? '✓ Link copiado. Mandáselo a tu visita:' : 'Copiá este link y mandáselo a tu visita:'}</span>
           <input readOnly value={link.url} onFocus={(e) => e.target.select()} aria-label="Link de la visita" />
+          {backend.demo && <span className="muted small">En la demo, el link sirve sólo en este navegador: abrilo en otra pestaña para entrar como visita.</span>}
         </div>
       )}
 
