@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://TU-USUARIO.github.io/aunara/"><b>🎮 Probala online</b></a> ·
+  <a href="https://tinchoz8426.github.io/aunara/"><b>🎮 Probala online</b></a> ·
   <a href="INSTALACION.md"><b>📘 Instalarla</b></a> ·
   <a href="#-capturas">📸 Capturas</a> ·
   <a href="#-elegí-tu-backend">🔌 Backend</a> ·
@@ -61,7 +61,7 @@ Cafetería con comida, café y mate, radio con estaciones, terraza con parrilla,
 |---|---|
 | **Stack** | Vite + React · Canvas 2D · Web Audio · WebRTC · un backend a elección (de fábrica, Supabase: Auth, Postgres + RLS, Realtime, Edge Functions) |
 | **Requisitos** | Node.js 20.19 o más nuevo, un hosting con https para publicar la página y un backend: una cuenta de [Supabase](https://supabase.com) (tiene plan gratuito) o el tuyo. Todo explicado en **[INSTALACION.md](INSTALACION.md)**. |
-| **Probarla ya** | **[Demo online](https://TU-USUARIO.github.io/aunara/)**, sin instalar ni crear cuentas. Cada uno tiene su propia oficina de prueba: nadie ve ni cambia la de otro. También en tu computadora: `VITE_BACKEND=demo npm run dev`. |
+| **Probarla ya** | **[Demo online](https://tinchoz8426.github.io/aunara/)**, sin instalar ni crear cuentas. Cada uno tiene su propia oficina de prueba: nadie ve ni cambia la de otro. También en tu computadora: `VITE_BACKEND=demo npm run dev`. |
 
 ## 📸 Capturas
 
