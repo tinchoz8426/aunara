@@ -338,9 +338,9 @@ Las tablas que escucha la app: `profiles`, `room_locks`, `office_settings`, `des
 - **Empleado = tiene perfil.** Una cuenta sin perfil (por ejemplo, una visita) no tiene que poder leer nada de la oficina.
 - **Visitas**: entran con el token del link y reciben una sesión temporal, que sólo sirve para `guest.*` y su canal `visit:<id>`.
 
-### Entrar con Microsoft (u otro proveedor)
+### Entrar con Microsoft, Google u otro proveedor
 
-El botón *Entrar con Microsoft* no depende de Supabase: lo muestra cualquier backend que lo ofrezca en `login.providers`. Sirve igual para Google Workspace, Keycloak, Auth0, Okta y todo lo que use **OpenID Connect**: cambian el nombre y la configuración del servidor.
+Los botones *Entrar con Microsoft* y *Entrar con Google* no dependen de Supabase: los muestra cualquier backend que los ofrezca en `login.providers`. Sirve igual para Keycloak, Auth0, Okta y todo lo que use **OpenID Connect**: cambian el nombre y la configuración del servidor. El dibujo muestra Microsoft; con Google es lo mismo, con `google` en la dirección.
 
 ```
  Botón ──► tu servidor: /auth/microsoft ──► pantalla de Microsoft
@@ -349,9 +349,13 @@ El botón *Entrar con Microsoft* no depende de Supabase: lo muestra cualquier ba
                                        (comprueba quién es y busca al empleado)
 ```
 
-**1. En Microsoft Entra** (<https://entra.microsoft.com>): *App registrations → New registration*, con cuentas **sólo de tu organización**. La *Redirect URI*, de tipo **Web**, es la de tu servidor: `https://api.tuempresa.com/auth/microsoft/callback`. Guardá el *client ID*, el *tenant ID* y un *client secret*: dónde está cada uno y si tiene costo, en el paso 2 de [INSTALACION.md](../INSTALACION.md#entrar-con-la-cuenta-de-microsoft).
+**1. Registrá AUNARA en el proveedor.**
 
-**2. En tu servidor:** [docs/ejemplos/entrar-con-microsoft.mjs](ejemplos/entrar-con-microsoft.mjs) es un ejemplo en Node y Express, con los pasos comentados para llevarlo a otro lenguaje. Para usarlo sólo hay que reemplazar la lista de empleados por tu base y darle a la sesión un lugar donde guardarse.
+*Microsoft Entra* (<https://entra.microsoft.com>): *App registrations → New registration*, con cuentas **sólo de tu organización**. La *Redirect URI*, de tipo **Web**, es la de tu servidor: `https://api.tuempresa.com/auth/microsoft/callback`. Guardá el *client ID*, el *tenant ID* y un *client secret*: dónde está cada uno y si tiene costo, en el paso 2 de [INSTALACION.md](../INSTALACION.md#entrar-con-la-cuenta-de-microsoft).
+
+*Google Cloud* (<https://console.cloud.google.com/auth/clients>): *Create client*, de tipo **Web application**. La *Authorized redirect URI* es `https://api.tuempresa.com/auth/google/callback`. Guardá el *client ID* y el *client secret*: el detalle, en el paso 2 de [INSTALACION.md](../INSTALACION.md#entrar-con-la-cuenta-de-google).
+
+**2. En tu servidor:** [docs/ejemplos/entrar-con-un-proveedor.mjs](ejemplos/entrar-con-un-proveedor.mjs) es un ejemplo en Node y Express para Microsoft, Google o los dos, con los pasos comentados para llevarlo a otro lenguaje. Para usarlo sólo hay que reemplazar la lista de empleados por tu base y darle a la sesión un lugar donde guardarse.
 
 **3. En tu adaptador:**
 
@@ -364,8 +368,8 @@ function takeLoginError() {
   url.searchParams.delete('login_error');
   window.history.replaceState(null, '', url);
   return code === 'not_registered'
-    ? 'Esa cuenta de Microsoft no está dada de alta. Pedile al administrador que te sume con ese mismo email.'
-    : 'No se completó la entrada con Microsoft. Probá de nuevo.';
+    ? 'Esa cuenta no está dada de alta. Pedile al administrador que te sume con ese mismo email.'
+    : 'No se completó la entrada. Probá de nuevo.';
 }
 
 return {
@@ -373,7 +377,7 @@ return {
   configured: true,
   login: {
     password: false, // true si además se entra con email y contraseña
-    providers: [{ id: 'microsoft', name: 'Microsoft' }],
+    providers: [{ id: 'microsoft', name: 'Microsoft' }, { id: 'google', name: 'Google' }], // los que uses
     error: takeLoginError(),
   },
   auth: {
@@ -387,9 +391,10 @@ return {
 
 **Lo que tiene que cumplir el servidor:**
 - **El secreto va en el servidor**, nunca en una variable `VITE_`.
-- **Aceptar sólo tu organización**: usá tu *tenant ID*, no `common`, y comprobá la firma, el emisor y el destinatario del token. Las librerías de OpenID Connect lo hacen.
+- **Aceptar sólo tu organización**: con Microsoft, usá tu *tenant ID*, no `common`. Con Google Workspace, comprobá el dato `hd` del token, no el final del email. Y siempre comprobá la firma, el emisor y el destinatario del token. Las librerías de OpenID Connect lo hacen.
 - **No crear gente sola**: entra quien ya tiene perfil. Si preferís darlos de alta al entrar, que sea siempre como `employee`.
-- **Reconocer a la persona por `oid`**, que no cambia, y no por el email, que puede cambiar o pasar a otro. El email se usa una sola vez, para encontrar al empleado que cargó el admin.
+- **Reconocer a la persona por su identificador**, que no cambia (`oid` en Microsoft, `sub` en Google), y no por el email, que puede cambiar o pasar a otro. El email se usa una sola vez, para encontrar al empleado que cargó el admin.
+- **Con Google, confiar sólo en los emails que administra**: los de Gmail y los de un Workspace (traen `hd`), con `email_verified` en `true`. Los demás pueden haber cambiado de dueño.
 - **Volver sólo a tu página**: la dirección de vuelta es fija, no viene en el pedido.
 - **Si das de baja a alguien**, cerrá también sus sesiones abiertas.
 
@@ -458,7 +463,7 @@ Esta es la lista de lo que hoy hace cumplir la base de Supabase. Un backend prop
 - Links: los crea un empleado, duran de 1 hora a 7 días, como mucho 10 vigentes por persona y 20 ingresos por link. Los termina quien lo creó o un admin.
 - Una visita entra a la sala sólo si la puerta está abierta.
 
-**Entrar con un proveedor** (Microsoft u otro)
+**Entrar con un proveedor** (Microsoft, Google u otro)
 - Entra sólo quien ya es empleado. Una cuenta desconocida no crea un perfil.
 - Sólo se aceptan emails comprobados por el proveedor.
 

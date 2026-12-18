@@ -64,6 +64,7 @@ select prueba.da('select count(*) from public.profiles', '3', 'cada empleado tie
 select prueba.da('select count(*) from public.desks where owner is not null', '3', 'cada empleado recibe un escritorio');
 select prueba.da($$select role from public.profiles where email = 'leo@x.com'$$, 'employee', 'se entra siempre como empleado, no como admin');
 select prueba.falla($$insert into auth.users (email, raw_app_meta_data) values ('x@x.com', '{"provider": "azure"}')$$, 'una cuenta de Microsoft desconocida no entra');
+select prueba.falla($$insert into auth.users (email, raw_app_meta_data) values ('y@gmail.com', '{"provider": "google"}')$$, 'una cuenta de Google desconocida no entra');
 
 -- ---------- Reglas generales: valen también para lo que se agregue ----------
 select prueba.da($$select string_agg(relname, ', ') from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity$$,

@@ -57,7 +57,7 @@ export const fail = (message, code) => ({ data: null, error: { message: String(m
  * backend.configured         false si faltan datos de configuración: la app muestra backend.setupHint
  *
  * backend.login              cómo se entra (optativo; sin esto, sólo con email y contraseña):
- *                            { password: true | false, providers: [{ id: 'microsoft', name: 'Microsoft' }], error?: '' }
+ *                            { password: true | false, providers: [{ id: 'microsoft' | 'google' | ..., name: 'Microsoft' }], error?: '' }
  *                            providers: un botón "Entrar con <name>" por cada uno. error: por qué falló al volver
  *
  * auth.session()                      → { id, email } | null        (sin envolver en { data, error })

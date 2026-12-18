@@ -67,6 +67,7 @@ test('dos personas se ven y se escriben en vivo', async ({ page, context }) => {
 test('la versión con Supabase arranca y pide entrar', async ({ page }) => {
   await page.goto(SUPABASE);
   await expect(page.getByRole('button', { name: 'Entrar con Microsoft' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Entrar con Google' })).toBeVisible();
   await expect(page.getByLabel('Email')).toBeVisible();
   await expect(page.getByLabel('Contraseña')).toBeVisible();
 });

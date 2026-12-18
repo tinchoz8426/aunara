@@ -37,9 +37,25 @@ const authFail = (error) => {
   return fail(code === 'invalid_credentials' ? 'Email o contraseña incorrectos' : error.message, code);
 };
 
-// Entrar con Microsoft: Supabase vuelve a la página con ?error=...&error_code=... si algo salió mal.
+// Con qué cuentas se puede entrar, además de la contraseña. Cada una se activa con su variable.
+const ALL_PROVIDERS = [
+  { id: 'microsoft', name: 'Microsoft', supabase: 'azure', on: import.meta.env.VITE_SUPABASE_MICROSOFT === 'true', scopes: 'email' }, // con el email se encuentra al empleado
+  { id: 'google', name: 'Google', supabase: 'google', on: import.meta.env.VITE_SUPABASE_GOOGLE === 'true' }, // el email ya viene
+];
+const PROVIDERS = ALL_PROVIDERS.filter((p) => p.on);
+
+// Cuál se tocó: al volver, Supabase no lo dice. Queda sólo en esta pestaña.
+const LAST_PROVIDER = 'aunara.proveedor';
+const rememberProvider = (id) => { try { sessionStorage.setItem(LAST_PROVIDER, id); } catch { /* sin almacenamiento: el mensaje no la nombra */ } };
+function usedProvider() {
+  let id = null;
+  try { id = sessionStorage.getItem(LAST_PROVIDER); } catch { /* igual que arriba */ }
+  return (PROVIDERS.find((p) => p.id === id) ?? (PROVIDERS.length === 1 ? PROVIDERS[0] : null))?.name;
+}
+const notCompleted = () => `No se completó la entrada con ${usedProvider() ?? 'esa cuenta'}. Probá de nuevo.`;
+
+// Entrar con un proveedor: Supabase vuelve a la página con ?error=...&error_code=... si algo salió mal.
 // Se lee y se saca de la dirección, para que no siga apareciendo al recargar.
-const NOT_REGISTERED = 'Esa cuenta de Microsoft no está dada de alta en esta oficina. Pedile al administrador que te sume con ese mismo email.';
 function takeLoginError() {
   const url = new URL(window.location.href);
   const hash = new URLSearchParams(url.hash.slice(1));
@@ -50,13 +66,14 @@ function takeLoginError() {
   for (const k of ['error', 'error_code', 'error_description']) url.searchParams.delete(k);
   if (hash.has('error') || hash.has('error_code')) url.hash = '';
   window.history.replaceState(window.history.state, '', url);
-  console.warn('No se pudo entrar con Microsoft:', code || from.get('error'), text);
+  const name = usedProvider();
+  console.warn(`No se pudo entrar con ${name ?? 'el proveedor'}:`, code || from.get('error'), text);
   // El registro está cerrado, o lo frenó handle_new_user() en la base
-  if (code === 'signup_disabled' || /saving new user/i.test(text)) return NOT_REGISTERED;
-  if (code === 'provider_email_needs_verification' || code === 'email_exists') return 'Microsoft no confirmó que ese email sea tuyo. Avisale a quien administra la oficina.';
-  if (/getting user email/i.test(text)) return 'Tu cuenta de Microsoft no tiene un email cargado. Avisale a quien administra la oficina.';
+  if (code === 'signup_disabled' || /saving new user/i.test(text)) return `Esa cuenta${name ? ` de ${name}` : ''} no está dada de alta en esta oficina. Pedile al administrador que te sume con ese mismo email.`;
+  if (code === 'provider_email_needs_verification' || code === 'email_exists') return `${name ?? 'El servicio con el que entraste'} no confirmó que ese email sea tuyo. Avisale a quien administra la oficina.`;
+  if (/getting user email/i.test(text)) return `Tu cuenta${name ? ` de ${name}` : ''} no tiene un email cargado. Avisale a quien administra la oficina.`;
   if (code === 'user_banned') return 'Tu cuenta está bloqueada. Avisale a quien administra la oficina.';
-  return 'No se completó la entrada con Microsoft. Probá de nuevo.';
+  return notCompleted();
 }
 
 const userOf = (session) => (session?.user ? { id: session.user.id, email: session.user.email } : null);
@@ -110,16 +127,15 @@ export function createSupabaseBackend() {
     };
   }
   const worker = typeof Worker !== 'undefined'; // sigue conectado con la pestaña de fondo
-  const microsoft = import.meta.env.VITE_SUPABASE_MICROSOFT === 'true';
-  const login = { password: true, providers: microsoft ? [{ id: 'microsoft', name: 'Microsoft' }] : [], error: takeLoginError() };
-  let returning = microsoft && new URLSearchParams(window.location.search).has('code'); // volviendo de Microsoft
-  // pkce: al volver de Microsoft, la sesión no viaja en la dirección de la página
+  const login = { password: true, providers: PROVIDERS.map(({ id, name }) => ({ id, name })), error: takeLoginError() };
+  let returning = PROVIDERS.length > 0 && new URLSearchParams(window.location.search).has('code'); // volviendo del proveedor
+  // pkce: al volver del proveedor, la sesión no viaja en la dirección de la página
   const db = createClient(url, key, { auth: { flowType: 'pkce' }, realtime: { worker } });
   const arrived = (session) => {
     if (returning) {
       returning = false;
       if (!session) {
-        login.error = 'No se completó la entrada con Microsoft. Probá de nuevo.';
+        login.error = notCompleted();
         const u = new URL(window.location.href);
         u.searchParams.delete('code');
         window.history.replaceState(window.history.state, '', u);
@@ -149,12 +165,14 @@ export function createSupabaseBackend() {
         const { error } = await db.auth.signInWithPassword({ email, password });
         return error ? authFail(error) : ok();
       },
-      async signInWith(provider) {
-        if (provider !== 'microsoft' || !microsoft) return fail('Esa forma de entrar no está activada.');
+      async signInWith(id) {
+        const provider = PROVIDERS.find((p) => p.id === id);
+        if (!provider) return fail('Esa forma de entrar no está activada.');
+        rememberProvider(id);
         const { error } = await db.auth.signInWithOAuth({
-          provider: 'azure', // así se llama Microsoft en Supabase
+          provider: provider.supabase,
           options: {
-            scopes: 'email', // con el email se encuentra al empleado
+            scopes: provider.scopes,
             redirectTo: window.location.origin + window.location.pathname,
             queryParams: { prompt: 'select_account' }, // que pregunte con qué cuenta, por si la computadora es compartida
           },

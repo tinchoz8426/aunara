@@ -17,6 +17,7 @@ const make = async (name, env) => {
 await make('aunara', { VITE_BACKEND: 'demo' });
 await make('supabase', {
   VITE_BACKEND: 'supabase', VITE_SUPABASE_URL: 'http://supabase.invalid', VITE_SUPABASE_ANON_KEY: 'prueba', VITE_SUPABASE_MICROSOFT: 'true',
+  VITE_SUPABASE_GOOGLE: 'true',
 });
 
 createServer((req, res) => {

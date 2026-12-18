@@ -8,7 +8,7 @@ import ThemeSettings from './ThemeSettings.jsx';
 import TeamsSettings from './TeamsSettings.jsx';
 import SetPasswordWindow, { randomPassword } from './SetPasswordWindow.jsx';
 
-// Entrar con Microsoft (u otro proveedor), si el backend lo ofrece
+// Entrar con Microsoft, Google u otro proveedor, si el backend lo ofrece
 const PROVIDERS = backend.login.providers.map((p) => p.name).join(' o ');
 
 const EMPTY = {

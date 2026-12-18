@@ -95,6 +95,7 @@ input:focus, select:focus { box-shadow: inset 3px 3px 0 0 #b0b0b0, 0 0 0 3px var
 .login-sprites { display: flex; justify-content: center; gap: 12px; margin-bottom: 4px; }
 .login p { text-align: center; }
 .login-providers .btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.login-providers .btn + .btn { margin-top: 12px; }
 .login-providers p { margin: 16px 0 12px; }
 .provider-logo { width: 14px; height: 14px; flex: none; }
 

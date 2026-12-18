@@ -11,6 +11,15 @@ const MicrosoftLogo = () => (
   </svg>
 );
 
+// La G de Google, en píxeles
+const GoogleLogo = () => (
+  <svg className="provider-logo" viewBox="0 0 10 10" aria-hidden="true" shapeRendering="crispEdges">
+    <path fill="#ea4335" d="M3 0h5v1h1v1H7V2H3v1H1V2h1V1h1z" /><path fill="#fbbc05" d="M0 3h2v4H0z" />
+    <path fill="#34a853" d="M1 7h2v1h4v1h1v1H3V9H2V8H1z" /><path fill="#4285f4" d="M5 4h5v4H9v1H7V8h1V6H5z" />
+  </svg>
+);
+const LOGOS = { microsoft: MicrosoftLogo, google: GoogleLogo };
+
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -77,11 +86,14 @@ export default function Login() {
 
         {!demo && providers.length > 0 && (
           <div className="login-providers">
-            {providers.map((p) => (
-              <button key={p.id} type="button" className="btn" disabled={loading} onClick={() => signInWith(p.id)}>
-                {p.id === 'microsoft' && <MicrosoftLogo />}Entrar con {p.name}
-              </button>
-            ))}
+            {providers.map((p) => {
+              const ProviderLogo = LOGOS[p.id];
+              return (
+                <button key={p.id} type="button" className="btn" disabled={loading} onClick={() => signInWith(p.id)}>
+                  {ProviderLogo && <ProviderLogo />}Entrar con {p.name}
+                </button>
+              );
+            })}
             {withPassword && <p className="muted small">o con tu email y contraseña</p>}
           </div>
         )}
