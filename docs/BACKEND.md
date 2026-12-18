@@ -186,6 +186,7 @@ Con `password: false` desaparecen el formulario de contraseña, *Cambiar contras
 | `createEmployee({ email, password, display_name, role, gender, color, hair_color, skin_tone })` | El perfil creado |
 | `deleteEmployee(id)` | — |
 | `setPassword(id, password, { endSessions })` | `{ warning? }` |
+| `warnings()` | `[texto]`: problemas de configuración para mostrarle al admin arriba del panel (por ejemplo, que cualquiera se puede registrar). Vacío si está todo bien |
 
 ### `profiles`: personas y posiciones
 

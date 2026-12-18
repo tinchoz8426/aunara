@@ -28,6 +28,8 @@ Lo que ya está en `main` y va a salir en la próxima versión.
 
 **Otros**
 
+- El panel *Empleados* avisa si el registro de Supabase quedó abierto, porque así cualquiera podría crearse una cuenta.
+- Arreglo: salir del panel mientras cargaban las miniaturas de *Ambiente* dejaba un error en la consola.
 - `AGENTS.md`: guía para agentes de IA que trabajan en el código.
 
 **Para actualizar**
@@ -43,7 +45,8 @@ Para activarlo: [Entrar con la cuenta de Microsoft](INSTALACION.md#entrar-con-la
 
 **Si tenés un backend propio**, el contrato suma:
 - `login` (cómo se entra) y `auth.signInWith`: [explicación](docs/BACKEND.md#entrar-con-microsoft-u-otro-proveedor) y [servidor de ejemplo](docs/ejemplos/entrar-con-microsoft.mjs);
-- la sección `teams` y el ajuste `teams` en `settings`.
+- la sección `teams` y el ajuste `teams` en `settings`;
+- `admin.warnings`, los avisos de configuración para el admin.
 
 Tu adaptador sigue andando sin esto: la consola avisa qué falta y se entra con email y contraseña, como siempre.
 

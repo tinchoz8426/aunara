@@ -11,7 +11,7 @@ function ThemePreview({ id }) {
     let off = false;
     const timer = setTimeout(async () => { // de a una, para no trabar la pantalla
       await loadTileAssets();
-      if (off) return;
+      if (off || !ref.current) return; // se fue de la pantalla mientras cargaba
       const [x, y] = THEMES[id].view ?? [18.5, 33];
       ref.current.getContext('2d').drawImage(renderMap(null, id), Math.round(x * TILE), Math.round(y * TILE), 96, 60, 0, 0, 96, 60);
     }, 30 * Object.keys(THEMES).indexOf(id));

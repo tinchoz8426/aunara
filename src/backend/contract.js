@@ -14,7 +14,7 @@
 /** Las secciones y las funciones que tiene que tener cada una. */
 export const CONTRACT = {
   auth: ['session', 'onChange', 'signIn', 'signInWith', 'signOut', 'changePassword'],
-  admin: ['createEmployee', 'deleteEmployee', 'setPassword'],
+  admin: ['createEmployee', 'deleteEmployee', 'setPassword', 'warnings'],
   profiles: ['list', 'get', 'update', 'savePosition', 'teleport', 'checkin'],
   unlocks: ['catalog', 'mine', 'stats'],
   rooms: ['locks', 'lock', 'unlock'],
@@ -72,6 +72,7 @@ export const fail = (message, code) => ({ data: null, error: { message: String(m
  * admin.createEmployee({ email, password, display_name, role, gender, color, hair_color, skin_tone }) → perfil
  * admin.deleteEmployee(id)
  * admin.setPassword(id, password, { endSessions }) → { warning? }
+ * admin.warnings()                    → [texto] problemas de configuración que tiene que ver un admin (vacío = ninguno)
  *
  * profiles.list()                     → perfiles de todos los empleados
  * profiles.get(id)                    → perfil | null

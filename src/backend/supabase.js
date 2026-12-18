@@ -188,6 +188,17 @@ export function createSupabaseBackend() {
         const r = await invoke(db, 'admin-users', { action: 'set_password', user_id: id, password, end_sessions: endSessions });
         return r.error ? r : ok({ warning: r.data?.warning || '' });
       },
+      // ¿Quedó abierto el registro? Supabase lo publica en /settings, sin datos privados
+      async warnings() {
+        try {
+          const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+          if (!res.ok) return fail('No se pudo revisar la configuración');
+          const { disable_signup: closed } = await res.json();
+          return ok(closed === false ? ['El registro está abierto: cualquiera que encuentre la página podría crearse una cuenta de empleado. En Supabase, andá a Authentication → Sign In / Providers y desactivá "Allow new users to sign up".'] : []);
+        } catch {
+          return fail('No se pudo conectar con el servidor. Revisá tu conexión.', 'network');
+        }
+      },
     },
 
     profiles: {

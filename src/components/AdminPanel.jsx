@@ -28,6 +28,7 @@ export default function AdminPanel({ currentUserId }) {
   const [employees, setEmployees] = useState([]);
   const [msg, setMsg] = useState(null); // { type: 'ok' | 'error', text }
   const [busy, setBusy] = useState(false);
+  const [warnings, setWarnings] = useState([]); // problemas de configuración, por ejemplo el registro abierto
   const [passwordFor, setPasswordFor] = useState(null); // empleado al que se le pone contraseña nueva
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
@@ -39,6 +40,11 @@ export default function AdminPanel({ currentUserId }) {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let off = false;
+    backend.admin.warnings?.().then(({ data }) => { if (!off && data) setWarnings(data); }); // optativo en los backends propios
+    return () => { off = true; };
+  }, []);
 
   const create = async (e) => {
     e.preventDefault();
@@ -73,6 +79,11 @@ export default function AdminPanel({ currentUserId }) {
 
   return (
     <main className="admin-layout">
+      {warnings.length > 0 && (
+        <div className="pixel-box admin-warning" role="alert">
+          {warnings.map((w) => <p key={w}>⚠️ {w}</p>)}
+        </div>
+      )}
       <form className="pixel-box admin-form" onSubmit={create}>
         <h2>Nuevo empleado</h2>
         <div className="form-grid">

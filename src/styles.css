@@ -312,6 +312,9 @@ kbd { background: var(--bg2); padding: 2px 5px; margin: 0 2px; color: var(--ligh
 .admin-form .btn.primary { width: 100%; margin-top: 4px; }
 
 .employee-list { overflow-x: auto; }
+.admin-warning { grid-column: 1 / -1; box-shadow: 0 -4px 0 0 var(--danger), 0 4px 0 0 var(--danger), -4px 0 0 0 var(--danger), 4px 0 0 0 var(--danger); }
+.admin-warning p { margin: 0; line-height: 1.8; }
+.admin-warning p + p { margin-top: 10px; }
 .admin-side { display: grid; gap: 20px; min-width: 0; }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
 .theme-grid .item canvas { width: 100%; aspect-ratio: 96 / 60; image-rendering: pixelated; }

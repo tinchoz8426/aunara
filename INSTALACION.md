@@ -455,7 +455,7 @@ Además de tu propio proyecto de Supabase, la página se conecta con:
 
 - **No subas el archivo `.env`** a GitHub ni a ningún lado. Ya está en `.gitignore`, así que Git lo ignora.
 - **No uses la clave `service_role` (o `secret`) en la página.** Sólo la usan las funciones del servidor, y Supabase se la da sola.
-- **No vuelvas a activar el registro libre** (*Allow new users to sign up*).
+- **No vuelvas a activar el registro libre** (*Allow new users to sign up*): un desconocido podría crearse una cuenta y quedar como empleado. Si está abierto, el panel **Empleados** muestra un aviso rojo.
 - **No le pongas a la base permisos abiertos.** Si agregás una tabla, su permiso de lectura tiene que usar `is_member()` y no `using (true)`. Si no, la podrían leer las visitas, que tienen sesión pero no son del equipo. Está explicado en el [README](README.md), en la sección *Visitas*.
 - Si alguna vez se filtró una clave, cambiala en **Project Settings → API** de Supabase.
 

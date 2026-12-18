@@ -58,7 +58,7 @@ Cafetería con comida, café y mate, radio con estaciones, terraza con parrilla,
 </tr>
 </table>
 
-> 🎨 Todo se dibuja con código (pixel art en Canvas) y los sonidos y la música se generan en el navegador: no hay archivos de audio.
+> 🎨 Los personajes, las mascotas, las plantas, los juegos y la mayor parte de los muebles se dibujan con código (pixel art en Canvas). Los pisos y algunos muebles son imágenes. Los sonidos y la música se generan en el navegador: no hay archivos de audio.
 
 | | |
 |---|---|

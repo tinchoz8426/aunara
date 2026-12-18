@@ -4,7 +4,7 @@ Guía para agentes de IA (y personas) que trabajan en el código de AUNARA. Para
 
 ## Qué es
 
-Oficina virtual en pixel art para equipos a distancia: Vite + React 19, Canvas 2D, Web Audio y WebRTC. Los datos viven en un backend que se elige al compilar: Supabase de fábrica, `demo` (todo en el navegador) o uno propio. No hay archivos de audio ni de dibujo para el mapa y los personajes: se dibujan y suenan desde el código.
+Oficina virtual en pixel art para equipos a distancia: Vite + React 19, Canvas 2D, Web Audio y WebRTC. Los datos viven en un backend que se elige al compilar: Supabase de fábrica, `demo` (todo en el navegador) o uno propio. No hay archivos de audio: los sonidos salen del código. Los dibujos también, salvo los pisos y algunos muebles, que son PNG de `public/assets/modern-office/` (se cargan en `src/game/assets.js`).
 
 ## Comandos
 
@@ -59,7 +59,7 @@ El árbol completo, archivo por archivo, está en el README, en *Estructura de a
 **Página**
 - La demo se publica en una subcarpeta (`/aunara/`). Las rutas a `public/` usan `import.meta.env.BASE_URL`, nunca `/` fijo.
 - La zona horaria es la de Argentina (`America/Argentina/Buenos_Aires`) y está en el SQL, `src/dailyNotes.js`, `src/components/Chat.jsx` y `src/backend/demo.js`. Si la cambiás, cambiala en los cuatro.
-- Los dibujos son pixel art hecho con código, con la paleta que ya usa el proyecto.
+- Los dibujos nuevos son pixel art hecho con código, no imágenes, con la paleta que ya usa el proyecto.
 - Los sonidos se generan con Web Audio. Tienen que ser suaves: sin ruido, siseo ni viento.
 
 **Textos**

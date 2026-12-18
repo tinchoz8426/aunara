@@ -364,6 +364,7 @@ export function createDemoBackend() {
         endSessions(target, false);
         return ok({ ok: true });
       }),
+      async warnings() { return ok([]); },
       setPassword: asMember((db, id, target, password, { endSessions: end = true } = {}) => {
         if (!isAdmin(db, id)) return fail('Sólo los administradores pueden hacer esto');
         if (target === id) return fail('Para cambiar la tuya, tocá tu nombre arriba a la derecha');
