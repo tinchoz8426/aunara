@@ -1,10 +1,11 @@
-// Panel de la sala donde estoy: puerta (oficinas / sala chica) y compartir pantalla
+// Panel de la sala donde estoy: puerta (oficinas / sala chica), reunión y compartir pantalla
 import { SECTORS, SHARE_ROOMS } from '../../game/map.js';
 import { canShareScreen } from '../../screenshare.js';
 import ScreenView from '../ScreenView.jsx';
 
+// meeting: { url, host, label } o null (src/meetings.js)
 // room: sala con puerta (o null). here: sector. Se muestra si hay puerta o si ahí se puede compartir pantalla
-export default function RoomBar({ me, roster, room, here, locks, lockBusy, share, sharers, shareError, onDoor, onShare, onStopShare }) {
+export default function RoomBar({ me, roster, room, here, locks, lockBusy, share, sharers, shareError, meeting, onMeeting, onDoor, onShare, onStopShare }) {
   const roomId = room ?? here;
   const lock = room && locks.get(room);
   const name = SECTORS.find((s) => s.id === roomId)?.name ?? 'Sala';
@@ -21,6 +22,11 @@ export default function RoomBar({ me, roster, room, here, locks, lockBusy, share
             {lock ? '🔓 Liberar' : '🔒 Cerrar puerta'}
           </button>
         </>
+      )}
+      {meeting && (
+        <a className="btn" href={meeting.url} target="_blank" rel="noreferrer" title={`Se abre ${meeting.host} en otra pestaña`} onClick={onMeeting}>
+          🎥 {meeting.label}
+        </a>
       )}
       {canShareHere && (share.sharing ? (
         <div className="share-own">

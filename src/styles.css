@@ -327,6 +327,9 @@ kbd { background: var(--bg2); padding: 2px 5px; margin: 0 2px; color: var(--ligh
 .teams-settings .teams-connect { margin-top: 16px; }
 .teams-settings .teams-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .teams-settings ol { margin: 10px 0 14px; padding-left: 22px; font-size: 8px; line-height: 1.9; }
+.meeting-settings label { margin-top: 12px; }
+.meeting-settings .btn { margin-top: 12px; }
+.meeting-settings input[aria-invalid='true'] { box-shadow: 0 0 0 3px var(--danger); }
 .pet-row canvas.off { opacity: 0.35; filter: grayscale(1); }
 table { width: 100%; border-collapse: collapse; font-size: 8px; }
 th { text-align: left; color: var(--muted); padding: 6px 8px; border-bottom: 3px solid var(--border); }
@@ -462,6 +465,7 @@ h3 { font-size: 10px; color: var(--accent); margin: 0 0 8px; }
 .room-bar.locked { box-shadow: 0 0 0 3px #ff6b6b; }
 .room-bar.locked .room-name { color: #ff6b6b; }
 .room-bar .btn { font-size: 9px; padding: 8px 10px; }
+.room-bar a.btn { text-align: center; text-decoration: none; }
 .sectors .busy { color: #ff6b6b; font-size: 7px; white-space: nowrap; }
 .sectors li { display: flex; align-items: stretch; }
 .sectors li > button:first-child { flex: 1; min-width: 0; }

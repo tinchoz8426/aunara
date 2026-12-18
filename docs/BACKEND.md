@@ -263,7 +263,7 @@ Un **mensaje** es: `id` (número que crece), `sender`, `recipient` (`null` = gen
 
 | Operación | Devuelve |
 |---|---|
-| `get()` | `{ cat, dog, theme, teams }` o `null`. `teams`: si se muestra *Abrir en Teams*. `theme`: `neutral`, `summer`, `autumn`, `winter`, `spring`, `christmas`, `worldcup`, `anniversary` |
+| `get()` | `{ cat, dog, theme, teams, meetings }` o `null`. `meetings`: el enlace de reunión de cada sala, `{ meeting: 'https://...' }`; `{}` si no hay. Sin ese dato, el panel pide correr el SQL. `teams`: si se muestra *Abrir en Teams*. `theme`: `neutral`, `summer`, `autumn`, `winter`, `spring`, `christmas`, `worldcup`, `anniversary` |
 | `update(changes)` | `[{ id }]`; vacío si no es admin |
 
 ### `teams`: avisos en un canal de Microsoft Teams (sólo admins)
@@ -451,7 +451,8 @@ Esta es la lista de lo que hoy hace cumplir la base de Supabase. Un backend prop
 - Cumpleaños: cada uno el suyo.
 
 **Ajustes**
-- Sólo los admins.
+- Los leen todos los empleados y los cambian sólo los admins.
+- `meetings`: sólo las salas `manager`, `meeting`, `office_1`, `office_2`, `office_3` y `office_4`, con enlaces `https` de hasta 1000 caracteres, sin usuario ni contraseña. No se le mandan a las visitas.
 
 **Microsoft Teams**
 - Conectar, desconectar, elegir avisos y probar: sólo los admins.

@@ -1121,6 +1121,20 @@ alter table public.office_settings add constraint office_settings_theme_check
   check (theme in ('neutral', 'summer', 'autumn', 'winter', 'spring', 'christmas', 'worldcup', 'anniversary'));
 -- Botón "Abrir en Teams" en la tarjeta de cada persona (ver la sección 13)
 alter table public.office_settings add column if not exists teams boolean not null default false;
+-- Enlace de reunión de cada sala (Meet, Teams, Zoom...): { "meeting": "https://..." }. Las mismas salas y límites que src/meetings.js
+create or replace function public.valid_meetings(p jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(p) = 'object' then not exists (
+    select 1 from jsonb_each(p) as m(room, link)
+    where m.room not in ('manager', 'meeting', 'office_1', 'office_2', 'office_3', 'office_4')
+      or jsonb_typeof(m.link) <> 'string'
+      or char_length(m.link #>> '{}') > 1000
+      or (m.link #>> '{}') !~* '^https://[a-z0-9.-]+\.[a-z0-9-]{2,}(:[0-9]+)?([/?#][^[:space:]]*)?$'
+  ) else false end;
+$$;
+alter table public.office_settings add column if not exists meetings jsonb not null default '{}';
+alter table public.office_settings drop constraint if exists office_settings_meetings_check;
+alter table public.office_settings add constraint office_settings_meetings_check check (public.valid_meetings(meetings));
 insert into public.office_settings default values on conflict do nothing;
 
 alter table public.office_settings enable row level security;
@@ -1135,7 +1149,7 @@ create policy "office_settings: admin cambia"
   using ((select public.is_admin())) with check ((select public.is_admin()));
 
 revoke all on public.office_settings from anon, authenticated;
-grant select, update (cat, dog, theme, teams) on public.office_settings to authenticated;
+grant select, update (cat, dog, theme, teams, meetings) on public.office_settings to authenticated;
 
 -- Las visitas no leen la tabla: les llega con my_visit()
 create or replace function public.active_pets()

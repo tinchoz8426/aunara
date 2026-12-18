@@ -10,6 +10,7 @@
 // Para empezar de cero: borrar la base "aunara-demo" de IndexedDB (o los datos del sitio).
 import catalogSql from '../../supabase/migrations/20261226000000_aunara.sql?raw';
 import { DESKS, SPAWN, roomAt, seatAt, zoneAt } from '../game/map.js';
+import { validMeetings } from '../meetings.js';
 import { every } from '../ticker.js';
 import { ok, fail } from './contract.js';
 
@@ -46,7 +47,7 @@ function seed() {
   const db = {
     users: [], profiles: [], stats: [], desks: DESKS.map((d, i) => ({ id: d.id, open: d.open, sort: i, owner: null, seat_x: d.seat.x, seat_y: d.seat.y })),
     desk_setups: [], chat_messages: [], desk_notes: [], daily_notes: [], announcements: [], birthdays: [], room_locks: [],
-    visits: [], guests: [], settings: { cat: true, dog: true, theme: 'neutral', teams: false }, seq: { chat: 0, note: 0, ann: 0 },
+    visits: [], guests: [], settings: { cat: true, dog: true, theme: 'neutral', teams: false, meetings: {} }, seq: { chat: 0, note: 0, ann: 0 },
   };
   PEOPLE.forEach((p) => {
     const id = addPerson(db, {
@@ -596,10 +597,11 @@ export function createDemoBackend() {
     },
 
     settings: {
-      async get() { return ok({ ...(await read()).settings }); },
+      async get() { return ok({ meetings: {}, ...(await read()).settings }); },
       update: asMember((db, id, changes) => {
         if (!isAdmin(db, id)) return ok([]);
-        const allowed = Object.fromEntries(Object.entries(changes).filter(([k]) => ['cat', 'dog', 'theme', 'teams'].includes(k)));
+        const allowed = Object.fromEntries(Object.entries(changes).filter(([k]) => ['cat', 'dog', 'theme', 'teams', 'meetings'].includes(k)));
+        if (allowed.meetings && !validMeetings(allowed.meetings)) return fail('Hay un enlace de reunión que no sirve');
         Object.assign(db.settings, allowed);
         emit('office_settings', 'UPDATE', db.settings);
         return ok([{ id: true }]);

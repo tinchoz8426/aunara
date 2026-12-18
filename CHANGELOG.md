@@ -32,6 +32,10 @@ Lo que ya está en `main` y va a salir en la próxima versión.
   - Sólo entra quien ya está en *Empleados* con ese email.
   - Anda con Supabase o con un backend propio.
 
+**Reuniones en las salas** (optativo)
+
+- Cada sala puede tener su enlace de Meet, Teams, Zoom u otro servicio. Lo carga un admin en *Empleados → Reuniones en las salas*, y quien entra a la sala ve un botón para sumarse. Las visitas no lo ven. [Cómo se usa](INSTALACION.md#reuniones-de-meet-teams-o-zoom-en-las-salas).
+
 **Otros**
 
 - El panel *Empleados* avisa si el registro de Supabase quedó abierto, porque así cualquiera podría crearse una cuenta.
@@ -44,7 +48,7 @@ Lo que ya está en `main` y va a salir en la próxima versión.
 
 | Parte | Qué hacer |
 |---|---|
-| **Base de datos** | Volver a correr el SQL completo, aunque no uses Microsoft ni Google. Si vas a activar alguno para entrar, hacelo antes |
+| **Base de datos** | Volver a correr el SQL completo, aunque no uses Microsoft ni Google: suma también los enlaces de reunión. Si vas a activar alguno para entrar, hacelo antes |
 | **Página** | Volver a publicarla |
 | **Funciones** | Nada |
 | **Variables** | Dos nuevas y optativas: `VITE_SUPABASE_MICROSOFT` y `VITE_SUPABASE_GOOGLE`. Sin ellas, todo queda como antes |
@@ -53,7 +57,7 @@ Para activarlo: [Entrar con la cuenta de Microsoft](INSTALACION.md#entrar-con-la
 
 **Si tenés un backend propio**, el contrato suma:
 - `login` (cómo se entra) y `auth.signInWith`: [explicación](docs/BACKEND.md#entrar-con-microsoft-google-u-otro-proveedor) y [servidor de ejemplo](docs/ejemplos/entrar-con-un-proveedor.mjs);
-- la sección `teams` y el ajuste `teams` en `settings`;
+- la sección `teams` y los ajustes `teams` y `meetings` en `settings`;
 - `admin.warnings`, los avisos de configuración para el admin.
 
 Tu adaptador sigue andando sin esto: la consola avisa qué falta y se entra con email y contraseña, como siempre.

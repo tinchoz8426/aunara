@@ -109,7 +109,7 @@ export const fail = (message, code) => ({ data: null, error: { message: String(m
  * board.deleteAnnouncement(id)
  * board.setBirthday(userId, month, day) / board.clearBirthday(userId)
  *
- * settings.get()                      → { cat, dog, theme, teams } | null
+ * settings.get()                      → { cat, dog, theme, teams, meetings } | null   (meetings: { sala: enlace })
  * settings.update(changes)            → [{ id }] (vacío = no es admin)
  *
  * teams.*                             avisos en un canal de Microsoft Teams, sólo admins:

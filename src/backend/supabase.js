@@ -308,8 +308,9 @@ export function createSupabaseBackend() {
     settings: {
       async get() {
         const read = (columns) => db.from('office_settings').select(columns).maybeSingle();
-        let { data, error } = await read('cat, dog, theme, teams');
-        if (error) ({ data, error } = await read('cat, dog, theme')); // base de una versión anterior, sin Teams
+        let { data, error } = await read('cat, dog, theme, teams, meetings');
+        if (error) ({ data, error } = await read('cat, dog, theme, teams')); // base de una versión anterior, sin enlaces de reunión
+        if (error) ({ data, error } = await read('cat, dog, theme')); // ni Teams
         if (error) ({ data, error } = await read('cat, dog')); // ni ambientes
         return error ? fail(error.message, error.code) : ok(data);
       },

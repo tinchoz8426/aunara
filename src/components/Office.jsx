@@ -8,6 +8,7 @@ import { cleanAvailability } from '../game/availability.js';
 import { isStatusEmoji } from '../game/emojis.js';
 import { SECTORS, SHARE_ROOMS } from '../game/map.js';
 import { loadWorkplace, saveWorkplace } from '../game/workplace.js';
+import { meetingOf } from '../meetings.js';
 import { disableNotifications } from '../notifications.js';
 import Arcade from './Arcade.jsx';
 import Board from './Board.jsx';
@@ -72,6 +73,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
   const [roster, setRoster] = useState([]);
   const [onlineIds, setOnlineIds] = useState([]);
   const [teamsOn, setTeamsOn] = useState(false); // ¿mostrar "Abrir en Teams"? Lo decide un admin
+  const [meetings, setMeetings] = useState({}); // enlace de reunión de cada sala: { sala: enlace }
   const [toasts, setToasts] = useState([]);
   const [zoom, setZoom] = useState(1);
   const [today, setToday] = useState(() => dayAR());
@@ -127,7 +129,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     canvas: canvasRef.current,
     refs: { gameRef, shareRef, callRef, duelRef, reactRef, loadRef, roomActions, photoRef, radioRef, notesRef, soundRef, focusRef, hereRef },
     set: {
-      setStatus, setRoster, setOnlineIds, setTeamsOn, setToasts, setZoom, setToday, setHere, setRoom, setLocks, setMyDesk,
+      setStatus, setRoster, setOnlineIds, setTeamsOn, setMeetings, setToasts, setZoom, setToday, setHere, setRoom, setLocks, setMyDesk,
       setAvails, setPlaces, setFocuses, setSeatStatus, setInCallIds, setDueling, setGuestsHere,
       setShare, setSharers, setCall, setCallNotice, setPicker, setDuel, setDuelNotice,
       setNotes, setBoard, setVisits, setArrived, setRadio, setDeskNotes, setNotesNotice,
@@ -346,6 +348,8 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
           share={share}
           sharers={sharers}
           shareError={shareError}
+          meeting={meetingOf(meetings[here])}
+          onMeeting={blur}
           onDoor={async (fn) => { await moveDoor(fn, room); blur(); }}
           onShare={startShare}
           onStopShare={stopShare}

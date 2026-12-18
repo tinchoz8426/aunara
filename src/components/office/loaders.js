@@ -42,13 +42,14 @@ export function officeLoaders({ me, gameRef, soundRef, set, alive, isSharing, on
       if (alive() && rows) set.setNotes(rows);
     },
 
-    // Ajustes de los admins: qué mascotas hay y el ambiente
+    // Ajustes de los admins: mascotas, ambiente, Teams y enlaces de reunión
     async settings() {
       const s = await fetchSettings();
       if (!alive()) return;
       gameRef.current?.setPets(s ?? DEFAULTS);
       gameRef.current?.setTheme(s?.theme);
       set.setTeamsOn(Boolean(s?.teams));
+      set.setMeetings(s?.meetings ?? {});
     },
 
     async board() {

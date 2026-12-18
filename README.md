@@ -31,7 +31,7 @@
 <td width="33%" valign="top">
 
 ### 💼 Para trabajar
-Videollamadas de a dos, compartir pantalla en las salas, chat general y privado con menciones, salas que se cierran ("Ocupado"), disponibilidad, modo concentración, presencial o remoto, parte del día, cartelera de anuncios (que también puede avisar en Microsoft Teams) y notitas en el escritorio.
+Videollamadas de a dos, reuniones de Meet, Teams o Zoom en cada sala, compartir pantalla, chat general y privado con menciones, salas que se cierran ("Ocupado"), disponibilidad, modo concentración, presencial o remoto, parte del día, cartelera de anuncios (que también puede avisar en Microsoft Teams) y notitas en el escritorio.
 
 </td>
 <td width="33%" valign="top">
@@ -137,6 +137,7 @@ En la demo no se conecta nada: se entra eligiendo una persona y no salen avisos.
 - **Quién entra:** sólo quien ya está en *Empleados* con ese mismo email. Qué puede hacer cada uno lo sigue decidiendo AUNARA, no Google.
 - **Cómo se activa:** una vez, en Google Cloud, en Supabase y en el `.env`: [paso a paso](INSTALACION.md#entrar-con-la-cuenta-de-google).
 - **Se puede usar junto con Microsoft:** aparecen los dos botones.
+- **¿Y Meet?** Cada sala puede tener su enlace, desde *Empleados → Reuniones en las salas*. Es aparte: no hace falta activar *Entrar con Google*.
 - **Con tu propio backend** también: está en [docs/BACKEND.md](docs/BACKEND.md#entrar-con-microsoft-google-u-otro-proveedor), con el mismo servidor de ejemplo.
 
 ## 🚀 Configuración
@@ -256,6 +257,8 @@ Tocá cada grupo para ver el detalle:
 **Reacciones y emojis:** botón 😀 al lado del chat (<kbd>R</kbd> abre y cierra el menú), o teclas <kbd>1</kbd>–<kbd>8</kbd> directo. Las *reacciones* (👍 ❤️ 😂 👏 🎉 😮 😢 🔥) flotan unos segundos sobre el personaje y se mandan por broadcast del canal `office`. El *emoji fijo* (☕ 🎧 📞 🤫 🧉…) queda al lado de la cabeza mientras estás conectado: viaja en la Presence y se recuerda en el navegador. No usa la base de datos; sólo se aceptan los emojis de `src/game/emojis.js`.
 
 **Videollamadas:** tocando el personaje de alguien conectado, o con 📹 en Equipo. Entre dos personas, con WebRTC punto a punto (`src/videocall.js`, `src/components/Call.jsx`); no se graba ni pasa por Supabase, que sólo lleva los avisos por broadcast del canal `office`. Requiere **https** (o `localhost`): los navegadores no dan acceso a la cámara en http. Usa los mismos servidores STUN que compartir pantalla; entre redes distintas muy cerradas hace falta un servidor TURN (se agrega en `ICE_SERVERS`, `src/screenshare.js`).
+
+**Reuniones en las salas** (optativo): un admin pega en **Empleados → Reuniones en las salas** el enlace de Meet, Teams, Zoom u otro servicio de cada sala (`src/components/MeetingSettings.jsx`). Quien entra a la sala ve un botón que lo abre en otra pestaña. No hace falta configurar nada en Google ni en Microsoft. Se guardan en la columna `meetings` de `office_settings`; `src/meetings.js` y `valid_meetings()`, en la base, aceptan sólo enlaces `https`. Los leen todos los empleados y no llegan a las visitas.
 
 **Compartir pantalla:** en Gerencia, Sala de reuniones, Oficinas 1, 2, 4 y Sala chica (`SHARE_ROOMS` en `src/game/map.js`). Usa WebRTC punto a punto (`src/screenshare.js`): la imagen va directo de quien comparte a cada espectador, sin pasar por Supabase; el canal `office` (broadcast) sólo se usa para la señalización y la Presence para saber quién comparte en qué sala. Quien comparte sólo acepta espectadores que estén en su sala y los corta si salen. Una pantalla por sala; si salís de la sala dejás de compartir. Usa los servidores STUN públicos de Google; en redes muy cerradas (algunas corporativas) puede no conectar y haría falta un servidor TURN. Como es una conexión por espectador, conviene para grupos chicos.
 
@@ -469,6 +472,7 @@ src/
   screenshare.js          compartir pantalla en las salas (WebRTC)
   duel.js                 partidas de a dos: invitación y conexión
   focus.js                modo concentración
+  meetings.js             enlace de reunión de cada sala
   settings.js             ajustes de la oficina que cambian los admins
   daylight.js             altura del sol: día, atardecer y noche
   weather.js              clima real de la ciudad elegida
@@ -498,15 +502,16 @@ src/
       usePhoto.js         foto grupal
       useShortcuts.js     atajos del teclado
       AvailabilityMenu.jsx, TeamMenu.jsx, GoToMenu.jsx   menús de arriba a la izquierda
-      RoomBar.jsx         panel de la sala: puerta y compartir pantalla
+      RoomBar.jsx         panel de la sala: puerta, reunión y compartir pantalla
       PlayerCard.jsx      tarjeta de la persona o la visita que tocaste
       Notices.jsx         carteles cortos: llamadas, notitas, invitaciones...
       EmojiMenu.jsx       reacciones y emoji fijo
       Dpad.jsx            flechas para el celular
     Guest.jsx             lo que ve una visita: la recepción y una sala
-    AdminPanel.jsx        empleados (alta, baja y personaje), ambiente, mascotas y Teams
+    AdminPanel.jsx        empleados (alta, baja y personaje), ambiente, mascotas, reuniones y Teams
     ThemeSettings.jsx     elegir el ambiente de la oficina
     PetSettings.jsx       prender o apagar las mascotas
+    MeetingSettings.jsx   enlace de Meet, Teams o Zoom de cada sala
     TeamsSettings.jsx     Microsoft Teams: botón y avisos en un canal
     Wardrobe.jsx          "Mi personaje": colores, estilos y desbloqueables
     CharacterPreview.jsx

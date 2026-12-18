@@ -36,12 +36,13 @@ Esta guía explica, paso a paso, qué hace falta para tener tu propia oficina AU
 13. [Entrar con la cuenta de Microsoft](#entrar-con-la-cuenta-de-microsoft)
 14. [Entrar con la cuenta de Google](#entrar-con-la-cuenta-de-google)
 15. [Conectarla con Microsoft Teams](#conectarla-con-microsoft-teams)
-16. [Adaptarla a tu organización](#adaptarla-a-tu-organización)
-17. [Servicios externos y privacidad](#servicios-externos-y-privacidad)
-18. [Qué necesita cada persona que la usa](#qué-necesita-cada-persona-que-la-usa)
-19. [Limitaciones conocidas](#limitaciones-conocidas)
-20. [Problemas comunes](#problemas-comunes)
-21. [Seguridad: lo que nunca hay que hacer](#seguridad-lo-que-nunca-hay-que-hacer)
+16. [Reuniones de Meet, Teams o Zoom en las salas](#reuniones-de-meet-teams-o-zoom-en-las-salas)
+17. [Adaptarla a tu organización](#adaptarla-a-tu-organización)
+18. [Servicios externos y privacidad](#servicios-externos-y-privacidad)
+19. [Qué necesita cada persona que la usa](#qué-necesita-cada-persona-que-la-usa)
+20. [Limitaciones conocidas](#limitaciones-conocidas)
+21. [Problemas comunes](#problemas-comunes)
+22. [Seguridad: lo que nunca hay que hacer](#seguridad-lo-que-nunca-hay-que-hacer)
 
 ---
 
@@ -420,6 +421,22 @@ Es optativo y viene apagado. Se configura desde la app, con un administrador, en
 
 ---
 
+## Reuniones de Meet, Teams o Zoom en las salas
+
+Es optativo. Cada sala puede tener su enlace de reunión fijo, y quien entra a la sala ve un botón para sumarse. Sirve para reuniones de varios: las videollamadas de AUNARA son de a dos.
+
+> **¿Venís de una versión anterior?** Primero volvé a correr el SQL completo (paso 3).
+
+1. Creá una reunión para cada sala y copiá su enlace. En Meet: **Nueva reunión → Crear una reunión para más tarde**.
+2. Con un administrador, andá a **Empleados → Reuniones en las salas**, pegá cada enlace y tocá **Guardar enlaces**.
+
+- Se puede en la Sala de reuniones, Gerencia, las Oficinas 1, 2 y 4 y la Sala chica.
+- Los ve todo el equipo, pero no las visitas.
+- **Quién puede entrar lo decide Meet, Teams o Zoom**, no AUNARA. Cerrar la puerta de la sala no cierra la reunión: si el tema es reservado, usá otro enlace.
+- **Para quitarlo:** vaciá el campo y guardá.
+
+---
+
 ## Adaptarla a tu organización
 
 AUNARA viene pensada para un equipo en Argentina. Esto es lo que conviene revisar:
@@ -449,6 +466,7 @@ Además de tu propio proyecto de Supabase, la página se conecta con:
 | **Microsoft, para entrar** (sólo si lo activás) | El botón *Entrar con Microsoft* | Que esa persona entró a AUNARA. AUNARA recibe su nombre y su email | No activarlo: viene apagado |
 | **Google, para entrar** (sólo si lo activás) | El botón *Entrar con Google* | Que esa persona entró a AUNARA. AUNARA recibe su nombre, su email y su foto, que no usa | No activarlo: viene apagado |
 | **Microsoft Teams** (sólo si lo conectás) | Los avisos en un canal y el botón *Abrir en Teams* | Los anuncios y los nombres de quienes cumplen años. Al tocar el botón, el email de esa persona | No conectarlo: viene apagado |
+| **Meet, Teams o Zoom, en una sala** (sólo si cargás un enlace) | El botón para entrar a la reunión | Nada hasta que alguien lo toca. Ahí se abre ese servicio en otra pestaña | No cargar enlaces |
 | **Open-Meteo** | El clima real de la ciudad que elige cada uno | Las coordenadas **aproximadas** de esa ciudad (no la ubicación de la persona) y la dirección de internet. **Gratis sólo para uso no comercial** | Cada persona lo apaga en el botón del clima. Para quitarlo del todo o cambiar de servicio: `src/weather.js` |
 
 **No hay** publicidad, estadísticas de uso ni rastreo de ningún tipo.

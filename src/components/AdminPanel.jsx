@@ -5,6 +5,7 @@ import CharacterPreview from './CharacterPreview.jsx';
 import Swatches from './Swatches.jsx';
 import PetSettings from './PetSettings.jsx';
 import ThemeSettings from './ThemeSettings.jsx';
+import MeetingSettings from './MeetingSettings.jsx';
 import TeamsSettings from './TeamsSettings.jsx';
 import SetPasswordWindow, { randomPassword } from './SetPasswordWindow.jsx';
 
@@ -164,6 +165,7 @@ export default function AdminPanel({ currentUserId }) {
       </section>
       <ThemeSettings />
       <PetSettings />
+      <MeetingSettings />
       <TeamsSettings />
       </div>
       {passwordFor && <SetPasswordWindow employee={passwordFor} onClose={() => setPasswordFor(null)} />}

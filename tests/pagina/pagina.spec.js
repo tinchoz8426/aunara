@@ -64,6 +64,31 @@ test('dos personas se ven y se escriben en vivo', async ({ page, context }) => {
   await expect(page.getByText('hola desde la prueba').first()).toBeVisible();
 });
 
+test('un admin le pone una reunión a una sala y la ve quien entra', async ({ page, context }) => {
+  const leo = await context.newPage();
+  await enter(leo, 'Leo');
+  await leo.getByRole('button', { name: /Ir a/ }).click();
+  await leo.getByRole('button', { name: /Sala de reuniones/ }).click();
+  await expect(leo.locator('.room-bar')).toBeVisible();
+  await expect(leo.getByRole('link', { name: /Entrar al/ })).toHaveCount(0);
+
+  await enter(page, 'Ana');
+  await section(page, 'Empleados').click();
+  const link = page.locator('.meeting-settings').getByLabel('Sala de reuniones');
+  const save = page.getByRole('button', { name: 'Guardar enlaces' });
+  await link.fill('javascript:alert(1)');
+  await save.click();
+  await expect(page.locator('.meeting-settings .error')).toContainText('no sirve');
+  await link.fill('meet.google.com/abc-defg-hij'); // como lo copia Meet
+  await save.click();
+  await expect(page.locator('.meeting-settings .success')).toBeVisible();
+  // A Leo le aparece sin recargar
+  await expect(leo.getByRole('link', { name: 'Entrar al Meet' })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+  await link.fill('');
+  await save.click();
+  await expect(leo.getByRole('link', { name: 'Entrar al Meet' })).toHaveCount(0);
+});
+
 test('la versión con Supabase arranca y pide entrar', async ({ page }) => {
   await page.goto(SUPABASE);
   await expect(page.getByRole('button', { name: 'Entrar con Microsoft' })).toBeVisible();

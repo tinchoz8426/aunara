@@ -116,6 +116,7 @@ select prueba.falla($$update public.profiles set accessory = 'crown' where id = 
 select prueba.da($$with c as (delete from public.profiles returning 1) select count(*) from c$$, '0', 'un empleado no borra perfiles');
 select prueba.falla($$insert into public.announcements (title) values ('x')$$, 'un empleado no publica anuncios');
 select prueba.da($$with c as (update public.office_settings set cat = false returning 1) select count(*) from c$$, '0', 'un empleado no cambia los ajustes');
+select prueba.da($$with c as (update public.office_settings set meetings = '{"meeting": "https://evil.com"}' returning 1) select count(*) from c$$, '0', 'un empleado no cambia los enlaces de reunión');
 select prueba.falla($$insert into public.birthdays values ((prueba.persona('ana')).id, 1, 1)$$, 'un empleado no carga el cumpleaños de otro');
 select prueba.da($$with c as (update public.player_stats set steps = 99999 where user_id = auth.uid() returning 1) select count(*) from c$$, '0', 'un empleado no se suma pasos');
 select prueba.falla($$insert into public.chat_messages (sender, body) values ((prueba.persona('ana')).id, 'soy Ana')$$, 'un empleado no escribe en nombre de otro');
@@ -143,6 +144,11 @@ select prueba.da('select count(*) from public.chat_messages where recipient is n
 select prueba.da('select body from public.desk_notes', 'una notita', 'la notita la lee quien la recibe');
 select prueba.da($$with c as (insert into public.announcements (title) values ('Hola') returning author) select (author = auth.uid())::text from c$$, 'true', 'un admin publica anuncios, con su nombre');
 select prueba.da($$with c as (update public.office_settings set theme = 'winter' returning theme) select theme from c$$, 'winter', 'un admin cambia los ajustes');
+select prueba.da($$with c as (update public.office_settings set meetings = '{"meeting": "https://meet.google.com/abc-defg-hij", "office_1": "https://teams.microsoft.com/l/meetup-join/19%3a@thread.v2/0?context=%7b%7d"}' returning meetings) select meetings ->> 'meeting' from c$$,
+  'https://meet.google.com/abc-defg-hij', 'un admin carga los enlaces de reunión');
+select prueba.falla(format('update public.office_settings set meetings = %L', m), 'no se guarda como enlace de reunión: ' || left(m, 60))
+  from unnest(array['{"meeting": "javascript:alert(1)"}', '{"meeting": "http://meet.google.com/a"}', '{"meeting": "https://meet.google.com@evil.com/a"}', '{"meeting": "https://a.com/x y"}',
+    '{"meeting": "https://a.com\njavascript:x"}', '{"meeting": 5}', '{"meeting": null}', '{"kitchen": "https://a.com"}', '[]', 'null', '{"meeting": "https://a.com/' || repeat('x', 1000) || '"}']) m;
 select prueba.da($$with c as (update public.profiles set display_name = 'Leandro' where email = 'leo@x.com' returning display_name) select display_name from c$$, 'Leandro', 'un admin cambia el nombre de otro');
 select prueba.falla('select * from public.teams_config', 'un admin tampoco lee la dirección del canal de Teams');
 select prueba.falla($$select public.teams_save('https://evil.com/x.logic.azure.com')$$, 'a Teams no se le puede poner una dirección que no sea de Microsoft');
