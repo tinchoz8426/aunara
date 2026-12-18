@@ -1,12 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Logo from './Logo.jsx';
 import { backend } from '../backend/index.js';
 import CharacterPreview from './CharacterPreview.jsx';
 
+// Cuatro cuadraditos: el logo de Microsoft
+const MicrosoftLogo = () => (
+  <svg className="provider-logo" viewBox="0 0 21 21" aria-hidden="true" shapeRendering="crispEdges">
+    <path fill="#f25022" d="M0 0h10v10H0z" /><path fill="#7fba00" d="M11 0h10v10H11z" />
+    <path fill="#00a4ef" d="M0 11h10v10H0z" /><path fill="#ffb900" d="M11 11h10v10H11z" />
+  </svg>
+);
+
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const { password: withPassword, providers } = backend.login;
+  const [error, setError] = useState(() => backend.login.error || ''); // por qué falló, al volver del proveedor
   const [loading, setLoading] = useState(false);
 
   const [resetting, setResetting] = useState(false);
@@ -19,6 +28,19 @@ export default function Login() {
     setLoading(false);
     if (error) setError(error.code === 'rate_limited' ? 'Demasiados intentos. Esperá unos minutos y probá de nuevo.' : error.message);
   };
+  const signInWith = async (id) => {
+    setError('');
+    setLoading(true); // si sale bien, la página se va a la pantalla del proveedor
+    const { error } = await backend.auth.signInWith(id);
+    if (error) { setLoading(false); setError(error.message); }
+  };
+  useEffect(() => {
+    backend.login.error = ''; // ya se mostró
+    // Si vuelve con "Atrás", el navegador muestra la página como había quedado: destrabar los botones
+    const back = (e) => { if (e.persisted) setLoading(false); };
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
+  }, []);
   const submit = (e) => {
     e.preventDefault();
     signIn(email.trim(), password);
@@ -53,7 +75,17 @@ export default function Login() {
           <p className="muted">Iniciá sesión para entrar a la oficina</p>
         )}
 
-        {!demo && (
+        {!demo && providers.length > 0 && (
+          <div className="login-providers">
+            {providers.map((p) => (
+              <button key={p.id} type="button" className="btn" disabled={loading} onClick={() => signInWith(p.id)}>
+                {p.id === 'microsoft' && <MicrosoftLogo />}Entrar con {p.name}
+              </button>
+            ))}
+            {withPassword && <p className="muted small">o con tu email y contraseña</p>}
+          </div>
+        )}
+        {!demo && withPassword && (
           <>
             <label>
               Email
@@ -67,7 +99,7 @@ export default function Login() {
         )}
 
         {error && <p className="error">{error}</p>}
-        {!demo && <button className="btn primary" disabled={loading}>{loading ? 'Entrando...' : '▶ Entrar'}</button>}
+        {!demo && withPassword && <button className="btn primary" disabled={loading}>{loading ? 'Entrando...' : '▶ Entrar'}</button>}
         {demo && (
           <p className="demo-reset muted small">
             {resetting ? (

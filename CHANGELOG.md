@@ -16,8 +16,36 @@ Cada versión dice qué partes cambiaron: **página**, **base de datos** (hay qu
 
 Lo que ya está en `main` y va a salir en la próxima versión.
 
-- **Microsoft Teams** (optativo, apagado de fábrica): botón *Abrir en Teams* en la tarjeta de cada persona y avisos en un canal, con los anuncios nuevos y los cumpleaños. Hay que volver a correr el SQL. Cómo activarlo: [INSTALACION.md](INSTALACION.md#conectarla-con-microsoft-teams). El contrato del backend suma la sección y el ajuste `teams`.
+**Microsoft** (todo optativo y apagado de fábrica; cada parte se activa por separado)
+
+- **Entrar con Microsoft:** botón en la pantalla de entrada, sin otra contraseña.
+  - Sólo entra quien ya está en *Empleados* con ese email. Quien ya tenía usuario entra a su misma cuenta y su contraseña sigue sirviendo.
+  - Al crear un empleado se puede marcar *Entra con Microsoft, sin contraseña*.
+  - No tiene costo extra con Microsoft 365 de empresa. La guía explica de dónde sacar cada dato.
+  - Con un backend propio sirve para Microsoft o cualquier proveedor con OpenID Connect, también sin contraseñas.
+- **Abrir en Teams:** botón en la tarjeta de cada persona, que abre su chat.
+- **Avisos en un canal de Teams:** los anuncios nuevos de la cartelera y, a las 9 de la mañana, los cumpleaños.
+
+**Otros**
+
 - `AGENTS.md`: guía para agentes de IA que trabajan en el código.
+
+**Para actualizar**
+
+| Parte | Qué hacer |
+|---|---|
+| **Base de datos** | Volver a correr el SQL completo, aunque no uses Microsoft. Si vas a activar *Entrar con Microsoft*, hacelo antes |
+| **Página** | Volver a publicarla |
+| **Funciones** | Nada |
+| **Variables** | Una nueva y optativa: `VITE_SUPABASE_MICROSOFT`. Sin ella, todo queda como antes |
+
+Para activarlo: [Entrar con la cuenta de Microsoft](INSTALACION.md#entrar-con-la-cuenta-de-microsoft) y [Conectarla con Microsoft Teams](INSTALACION.md#conectarla-con-microsoft-teams).
+
+**Si tenés un backend propio**, el contrato suma:
+- `login` (cómo se entra) y `auth.signInWith`: [explicación](docs/BACKEND.md#entrar-con-microsoft-u-otro-proveedor) y [servidor de ejemplo](docs/ejemplos/entrar-con-microsoft.mjs);
+- la sección `teams` y el ajuste `teams` en `settings`.
+
+Tu adaptador sigue andando sin esto: la consola avisa qué falta y se entra con email y contraseña, como siempre.
 
 ## 1.0.0 · 2026-12-17
 

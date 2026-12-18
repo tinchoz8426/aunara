@@ -33,13 +33,14 @@ Esta guía explica, paso a paso, qué hace falta para tener tu propia oficina AU
 10. [Paso 8: Publicarla en internet](#paso-8-publicarla-en-internet)
 11. [Paso 9: Sumar a tu equipo](#paso-9-sumar-a-tu-equipo)
 12. [Actualizar a una versión nueva](#actualizar-a-una-versión-nueva)
-13. [Conectarla con Microsoft Teams](#conectarla-con-microsoft-teams)
-14. [Adaptarla a tu organización](#adaptarla-a-tu-organización)
-15. [Servicios externos y privacidad](#servicios-externos-y-privacidad)
-16. [Qué necesita cada persona que la usa](#qué-necesita-cada-persona-que-la-usa)
-17. [Limitaciones conocidas](#limitaciones-conocidas)
-18. [Problemas comunes](#problemas-comunes)
-19. [Seguridad: lo que nunca hay que hacer](#seguridad-lo-que-nunca-hay-que-hacer)
+13. [Entrar con la cuenta de Microsoft](#entrar-con-la-cuenta-de-microsoft)
+14. [Conectarla con Microsoft Teams](#conectarla-con-microsoft-teams)
+15. [Adaptarla a tu organización](#adaptarla-a-tu-organización)
+16. [Servicios externos y privacidad](#servicios-externos-y-privacidad)
+17. [Qué necesita cada persona que la usa](#qué-necesita-cada-persona-que-la-usa)
+18. [Limitaciones conocidas](#limitaciones-conocidas)
+19. [Problemas comunes](#problemas-comunes)
+20. [Seguridad: lo que nunca hay que hacer](#seguridad-lo-que-nunca-hay-que-hacer)
 
 ---
 
@@ -51,6 +52,7 @@ Esta guía explica, paso a paso, qué hace falta para tener tu propia oficina AU
 | **Node.js, versión 20.19 o más nueva** (recomendado: la versión LTS) | Para preparar la página antes de subirla | <https://nodejs.org> |
 | **Un hosting para páginas estáticas** | Para que la página esté en internet | Por ejemplo Vercel, Netlify, Cloudflare Pages o cualquier otro que sirva archivos y tenga **https** |
 | **Un editor de texto** | Para completar un archivo de configuración | Cualquiera: Bloc de notas, VS Code, etc. |
+| Permiso para administrar **Microsoft 365** *(opcional)* | Sólo si querés que tu equipo [entre con su cuenta de Microsoft](#entrar-con-la-cuenta-de-microsoft) | Pedíselo a quien lo administra en tu empresa |
 | Git *(opcional)* | Para descargar el código y actualizarlo fácil | <https://git-scm.com> |
 
 Para comprobar que Node.js quedó instalado, abrí una terminal (en Windows: *Símbolo del sistema* o *PowerShell*) y escribí:
@@ -71,6 +73,7 @@ AUNARA es gratis y de código abierto. Los servicios que usa tienen planes gratu
 - **Hosting de la página:** los servicios nombrados arriba tienen planes gratuitos que alcanzan de sobra, porque la página son archivos estáticos.
 - **Clima real** (opcional): usa [Open-Meteo](https://open-meteo.com/), que es **gratis sólo para uso no comercial**. Si tu organización es una empresa, mirá sus planes pagos o desactivá el clima (ver [Servicios externos](#servicios-externos-y-privacidad)).
 - **Videollamadas entre redes muy cerradas** (opcional): pueden necesitar un servidor TURN, que suele ser pago (ver [Limitaciones](#limitaciones-conocidas)).
+- **Entrar con Microsoft** (opcional): sin costo extra si tu empresa ya tiene Microsoft 365 (ver [¿Es pago?](#entrar-con-la-cuenta-de-microsoft)).
 
 ---
 
@@ -198,6 +201,8 @@ La página necesita saber cuál es tu proyecto de Supabase. Eso va en un archivo
 
 > 🔒 **Nunca pongas la clave `service_role` (o `secret`) en este archivo.** Esa clave salta todos los permisos y la página la mostraría a cualquiera. La clave `anon`/`publishable` sí es pública: los permisos los controla la base de datos.
 
+> En `.env.example` también está `VITE_SUPABASE_MICROSOFT`. Dejala en `false` por ahora: se activa después, en [Entrar con la cuenta de Microsoft](#entrar-con-la-cuenta-de-microsoft).
+
 ---
 
 ## Paso 7: Probarla en tu computadora
@@ -235,7 +240,7 @@ Esto crea la carpeta `dist/`. Esa carpeta **es** la página: lo que se sube al h
 |---|---|
 | Comando de build (*Build command*) | `npm run build` |
 | Carpeta a publicar (*Output directory*) | `dist` |
-| Variables de entorno (*Environment variables*) | `VITE_BACKEND`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, con los mismos valores del paso 6 |
+| Variables de entorno (*Environment variables*) | `VITE_BACKEND`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, con los mismos valores del paso 6 (y `VITE_SUPABASE_MICROSOFT`, si la usás) |
 
 Las variables se cargan en el panel del hosting, no en el repositorio: el archivo `.env` **no se sube**.
 
@@ -255,6 +260,8 @@ Las variables se cargan en el panel del hosting, no en el repositorio: el archiv
 2. Creá a cada persona con su nombre, su email y una contraseña inicial. Podés elegirle el personaje o dejar que lo elija después.
 3. Pasale a cada uno la dirección de la página, su email y su contraseña.
 4. Pediles que, al entrar, la cambien por una suya: tocando su nombre, arriba a la derecha.
+
+**Si activaste *Entrar con Microsoft*:** dejá marcado *Entra con Microsoft, sin contraseña* y cargá el mismo email que esa persona tiene en Microsoft. No hay contraseña para pasarle ni para cambiar: le alcanza con la dirección de la página.
 
 **Si alguien se olvida la contraseña:** en **Empleados**, tocá **🔑 Contraseña** al lado de su nombre. Te propone una al azar (o escribís otra), y al guardarla te la muestra para que se la pases por un medio privado. Si dejás marcado *Cerrar sus sesiones abiertas*, se sale de AUNARA en todos lados.
 
@@ -278,9 +285,68 @@ Antes, mirá en [CHANGELOG.md](CHANGELOG.md) qué cambió desde tu versión (la 
 
 ---
 
+## Entrar con la cuenta de Microsoft
+
+Es optativo y viene apagado. Suma el botón **Entrar con Microsoft** a la pantalla de entrada: cada uno usa su cuenta del trabajo y no necesita otra contraseña.
+
+**Quién puede entrar:** sólo quien un administrador ya dio de alta en **Empleados**, con el **mismo email** que tiene en Microsoft. Tener una cuenta de la empresa no alcanza.
+
+> Esto es para Supabase. Si usás tu propio servidor, mirá [docs/BACKEND.md](docs/BACKEND.md#entrar-con-microsoft-u-otro-proveedor).
+
+**1. Actualizá la base.** Volvé a correr el archivo SQL completo (paso 3). Suma un freno para que no entren desconocidos.
+
+**2. Registrá AUNARA en Microsoft.** De acá salen los tres datos que pide Supabase. Lo hace quien administra Microsoft 365 en tu empresa, o alguien con permiso para registrar aplicaciones (rol *Application Developer*).
+
+*Crear el registro:*
+1. Entrá a <https://entra.microsoft.com> con tu cuenta **del trabajo**.
+2. Andá a **Entra ID → App registrations → New registration**.
+3. En **Name** poné `AUNARA`. Es el nombre que va a ver la gente al entrar.
+4. En **Supported account types** elegí **Single tenant only**: sólo cuentas de tu organización.
+5. Si aparece **Redirect URI**, elegí **Web** y poné `https://TU-PROYECTO.supabase.co/auth/v1/callback` (`TU-PROYECTO` es el código que está en tu `VITE_SUPABASE_URL`). Después tocá **Register**.
+6. Si no te la pidió, agregala ahora: **Authentication → Add Redirect URI → Web**, la misma dirección, y **Configure**.
+
+*Copiar los tres datos:*
+
+| Lo que pide Supabase | Dónde está en Microsoft | Cómo se ve |
+|---|---|---|
+| **Client ID** | En la página **Overview** de AUNARA: *Application (client) ID* | Un código como `1a2b3c4d-1111-2222-3333-444455556666` |
+| **Azure Tenant URL** | En la misma página: *Directory (tenant) ID*. Va después de `https://login.microsoftonline.com/` | `https://login.microsoftonline.com/9f8e7d6c-…` |
+| **Secret** | En **Certificates & secrets → Client secrets → New client secret**: poné una descripción, elegí cuándo vence y tocá **Add**. Copiá la columna **Value**, no *Secret ID* | Un texto largo con letras y símbolos |
+
+> 🔒 **El secreto se muestra una sola vez:** copialo antes de salir de la página. Si lo perdiste, creá otro. Va sólo en Supabase, nunca en el `.env` ni en un chat.
+>
+> **Vence:** dura como mucho 24 meses. Anotá la fecha: ese día el botón deja de andar hasta que crees uno nuevo y lo pongas en Supabase.
+
+*Recomendado:* agregá el dato `xms_edov`, con el que Microsoft avisa si el email está comprobado. Cómo se hace: [guía de Supabase](https://supabase.com/docs/guides/auth/social-login/auth-azure#guarding-against-unverified-email-domains).
+
+**¿Es pago?** No hay que pagar nada aparte:
+- **Con Microsoft 365 de empresa:** ya está incluido. Viene con [Microsoft Entra ID Free](https://www.microsoft.com/en-us/security/business/microsoft-entra-pricing), que alcanza para esto.
+- **Sin Microsoft 365:** hace falta una organización de Microsoft. Se consigue creando una [cuenta gratuita de Azure](https://azure.microsoft.com/free/free-account-faq). Pide teléfono y una tarjeta que no sea prepaga, para verificar quién sos: puede aparecer una retención de 1 dólar, que se devuelve. No cobra salvo que pases a *pago por uso*. Ojo: a los 30 días hay que pasarse para seguir usando los servicios de Azure.
+- **En Supabase:** entrar con un proveedor está incluido en el plan gratuito.
+
+> **¿Tu equipo usa cuentas personales** (Outlook.com, Hotmail)? Esta guía es para cuentas del trabajo. Si no tienen Microsoft 365, lo más simple es seguir con email y contraseña.
+
+**3. Activalo en Supabase:**
+1. En **Authentication → Sign In / Providers → Azure**, activalo, completá los tres datos de la tabla y tocá **Save**.
+2. En **Authentication → URL Configuration**, poné la dirección de tu página en **Site URL** y también en **Redirect URLs**. Para probar en tu computadora, sumá `http://localhost:5173/`.
+3. Revisá que **Allow new users to sign up** siga desactivado.
+
+> ⚠️ No dejes vacía la *Azure Tenant URL*: es lo que hace que sólo se acepten cuentas de tu empresa.
+
+**4. Mostrá el botón.** En el `.env` (o en las variables de tu hosting) poné `VITE_SUPABASE_MICROSOFT=true`, volvé a armar la página (`npm run build`) y subila.
+
+**Con tu equipo:**
+- **Quienes ya tienen usuario** no tienen que hacer nada: tocan el botón y entran a su misma cuenta, con su personaje y su escritorio. Su contraseña de AUNARA sigue sirviendo.
+- **Los nuevos:** en **Empleados** queda marcado *Entra con Microsoft, sin contraseña*. Sólo cargás el nombre y el email.
+- **Si alguien se va de la empresa**, eliminalo también en **Empleados**: cerrarle la cuenta de Microsoft no cierra la sesión que ya tiene abierta en AUNARA.
+
+**Para apagarlo:** poné `VITE_SUPABASE_MICROSOFT=false`, volvé a armar la página y subila. Después desactivá **Azure** en Supabase: sin eso, sólo se esconde el botón. Antes, ponele una contraseña con **🔑 Contraseña** a quien entraba sólo con Microsoft.
+
+---
+
 ## Conectarla con Microsoft Teams
 
-Es optativo y viene apagado. Se configura desde la app, con un administrador, en **Empleados → Microsoft Teams**.
+Es optativo y viene apagado. Se configura desde la app, con un administrador, en **Empleados → Microsoft Teams**. No hace falta activar *Entrar con Microsoft*: son cosas separadas.
 
 > **¿Venís de una versión anterior?** Primero volvé a correr el SQL completo (paso 3).
 
@@ -328,6 +394,7 @@ Además de tu propio proyecto de Supabase, la página se conecta con:
 |---|---|---|---|
 | **Google Fonts** | La letra pixelada *Press Start 2P* | La dirección de internet de quien abre la página | Descargá la fuente (licencia libre OFL), ponela en `public/` y cambiá el `<link>` de `index.html` |
 | **Servidores STUN de Google** | Que las videollamadas y la pantalla compartida encuentren el camino entre dos computadoras. **El video no pasa por ahí** | La dirección de internet, al empezar una llamada | Cambiá `ICE_SERVERS` en `src/screenshare.js` por servidores propios |
+| **Microsoft, para entrar** (sólo si lo activás) | El botón *Entrar con Microsoft* | Que esa persona entró a AUNARA. AUNARA recibe su nombre y su email | No activarlo: viene apagado |
 | **Microsoft Teams** (sólo si lo conectás) | Los avisos en un canal y el botón *Abrir en Teams* | Los anuncios y los nombres de quienes cumplen años. Al tocar el botón, el email de esa persona | No conectarlo: viene apagado |
 | **Open-Meteo** | El clima real de la ciudad que elige cada uno | Las coordenadas **aproximadas** de esa ciudad (no la ubicación de la persona) y la dirección de internet. **Gratis sólo para uso no comercial** | Cada persona lo apaga en el botón del clima. Para quitarlo del todo o cambiar de servicio: `src/weather.js` |
 
@@ -365,6 +432,10 @@ Además de tu propio proyecto de Supabase, la página se conecta con:
 |---|---|---|
 | La página dice **"Falta configurar el backend"** | No encuentra el `.env`, o está incompleto (o `VITE_BACKEND` tiene un nombre que no existe) | Revisá el paso 6. Después reiniciá `npm run dev`, o volvé a correr `npm run build` y subila |
 | No puedo entrar: **"Invalid login credentials"** | Email o contraseña incorrectos, o el usuario no está confirmado | En **Authentication → Users**, revisá que exista y que esté confirmado |
+| **"Esa cuenta de Microsoft no está dada de alta"** | El email de Microsoft no es igual al que figura en **Empleados**, o Microsoft no lo da por comprobado | Compará los dos emails. Si son iguales, revisá `xms_edov` en [Entrar con la cuenta de Microsoft](#entrar-con-la-cuenta-de-microsoft) |
+| Al tocar **Entrar con Microsoft** aparece *"Unsupported provider"* | Azure está apagado en Supabase, no se guardó, o es otro proyecto | Activalo y tocá **Save**. Compará el código del proyecto con el de `VITE_SUPABASE_URL`. Paso 3 de [Entrar con la cuenta de Microsoft](#entrar-con-la-cuenta-de-microsoft) |
+| Al volver de Microsoft **abre otra página** | Falta la dirección en *Redirect URLs* | Agregala en **Authentication → URL Configuration** |
+| **"No se completó la entrada con Microsoft"** y antes andaba | Suele ser que venció el secreto | Creá uno nuevo en Microsoft y ponelo en Supabase |
 | Entro, pero **no veo el panel Empleados** | Tu usuario no es administrador | Corré el SQL del paso 5 y volvé a entrar |
 | **No puedo crear empleados** | Falta publicar la función `admin-users`, o tiene otro nombre | Paso 4. El nombre tiene que ser exactamente `admin-users` |
 | **"Acción desconocida" al cambiarle la contraseña a alguien** | La función `admin-users` publicada es de una versión anterior | Volvé a publicarla (paso 4) y a correr el archivo de la base (paso 3) |

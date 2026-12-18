@@ -1,4 +1,5 @@
 // Pestaña "Ayuda": controles y cómo funciona la oficina.
+import { backend } from '../backend/index.js';
 import { SEAT_STATUS } from '../game/engine.js';
 
 const K = ({ children }) => <kbd>{children}</kbd>;
@@ -356,6 +357,9 @@ export default function Help({ isAdmin, onGoOffice }) {
             Tocá <b>tu nombre</b>, arriba a la derecha, para cambiarla. Te pide la actual y la nueva dos veces (al menos 8 caracteres).
             Si dejás marcado <b>Cerrar la sesión en los otros navegadores</b>, se sale de AUNARA en las otras computadoras o celulares donde estabas.
           </p>
+          {backend.login.providers.map((p) => (
+            <p key={p.id}>Si entrás con <b>{p.name}</b>, no necesitás contraseña: usás la de tu cuenta de {p.name}.</p>
+          ))}
         </Section>
 
         {isAdmin && (

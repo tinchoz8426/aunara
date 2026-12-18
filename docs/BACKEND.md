@@ -112,6 +112,7 @@ Cada operación del contrato pasa a ser un pedido a tu API (por ejemplo, `chat.s
      return {
        id: 'mio',
        configured: true,
+       login: { password: true, providers: [] }, // cómo se entra: ver la sección 7
        auth: {
          async session() { const r = await call('GET', '/auth/me'); return r.data ?? null; },
          onChange(cb) { /* avisar cuando entra o sale */ return () => {}; },
@@ -162,8 +163,21 @@ Reglas generales:
 | `session()` | `{ id, email }` o `null` | **Sin** envolver en `{ data, error }` |
 | `onChange(cb)` | función para dejar de escuchar | Llama a `cb({ id, email })` al entrar y `cb(null)` al salir (también si la sesión vence o la cierran desde otro lado) |
 | `signIn(email, password)` | — | Códigos: `invalid_credentials` (mensaje: "Email o contraseña incorrectos"), `rate_limited` |
+| `signInWith(providerId)` | — | Entrar con un proveedor de `login`. La página se va a la pantalla del proveedor. Si no ofrecés ninguno, devolvé un error |
 | `signOut()` | — | |
 | `changePassword({ email, current, next, signOutOthers })` | — | Tiene que comprobar `current`. Códigos: `invalid_credentials`, `same_password`, `weak_password`, `rate_limited`. Con `signOutOthers`, cierra las otras sesiones de esa persona |
+
+**`login`: cómo se entra.** No es una operación sino un dato del backend, al lado de `id` y `configured`. Es optativo: sin él, se entra sólo con email y contraseña.
+
+```js
+login: {
+  password: true,                                         // ¿se puede entrar con email y contraseña?
+  providers: [{ id: 'microsoft', name: 'Microsoft' }],    // un botón "Entrar con <name>" por cada uno
+  error: '',                                              // por qué falló, al volver del proveedor
+}
+```
+
+Con `password: false` desaparecen el formulario de contraseña, *Cambiar contraseña* y el botón 🔑 del panel.
 
 ### `admin`: sólo administradores
 
@@ -323,13 +337,60 @@ Las tablas que escucha la app: `profiles`, `room_locks`, `office_settings`, `des
 - **Empleado = tiene perfil.** Una cuenta sin perfil (por ejemplo, una visita) no tiene que poder leer nada de la oficina.
 - **Visitas**: entran con el token del link y reciben una sesión temporal, que sólo sirve para `guest.*` y su canal `visit:<id>`.
 
-**Con un proveedor externo** (Keycloak, Auth0, Microsoft Entra ID, Google Workspace, Okta…) por OpenID Connect:
+### Entrar con Microsoft (u otro proveedor)
 
-- `signIn` puede redirigir al proveedor en lugar de usar la contraseña.
-- `changePassword` puede devolver un error con el link a la página de cuenta del proveedor.
-- El servidor crea el perfil la primera vez que alguien entra (o lo crea un admin) y le da el rol.
+El botón *Entrar con Microsoft* no depende de Supabase: lo muestra cualquier backend que lo ofrezca en `login.providers`. Sirve igual para Google Workspace, Keycloak, Auth0, Okta y todo lo que use **OpenID Connect**: cambian el nombre y la configuración del servidor.
 
-La pantalla de entrada actual pide email y contraseña: si tu login es sólo por redirección, adaptá `src/components/Login.jsx` para mostrar un botón "Entrar con…".
+```
+ Botón ──► tu servidor: /auth/microsoft ──► pantalla de Microsoft
+                                                    │
+ La página, con la sesión iniciada ◄── tu servidor: /auth/microsoft/callback
+                                       (comprueba quién es y busca al empleado)
+```
+
+**1. En Microsoft Entra** (<https://entra.microsoft.com>): *App registrations → New registration*, con cuentas **sólo de tu organización**. La *Redirect URI*, de tipo **Web**, es la de tu servidor: `https://api.tuempresa.com/auth/microsoft/callback`. Guardá el *client ID*, el *tenant ID* y un *client secret*: dónde está cada uno y si tiene costo, en el paso 2 de [INSTALACION.md](../INSTALACION.md#entrar-con-la-cuenta-de-microsoft).
+
+**2. En tu servidor:** [docs/ejemplos/entrar-con-microsoft.mjs](ejemplos/entrar-con-microsoft.mjs) es un ejemplo en Node y Express, con los pasos comentados para llevarlo a otro lenguaje. Para usarlo sólo hay que reemplazar la lista de empleados por tu base y darle a la sesión un lugar donde guardarse.
+
+**3. En tu adaptador:**
+
+```js
+// Por qué falló, si el servidor volvió con ?login_error=...
+function takeLoginError() {
+  const url = new URL(window.location.href);
+  const code = url.searchParams.get('login_error');
+  if (!code) return '';
+  url.searchParams.delete('login_error');
+  window.history.replaceState(null, '', url);
+  return code === 'not_registered'
+    ? 'Esa cuenta de Microsoft no está dada de alta. Pedile al administrador que te sume con ese mismo email.'
+    : 'No se completó la entrada con Microsoft. Probá de nuevo.';
+}
+
+return {
+  id: 'mio',
+  configured: true,
+  login: {
+    password: false, // true si además se entra con email y contraseña
+    providers: [{ id: 'microsoft', name: 'Microsoft' }],
+    error: takeLoginError(),
+  },
+  auth: {
+    async signInWith(provider) { window.location.assign(`${api}/auth/${provider}`); return ok(); },
+    // ... session, onChange, signOut y las demás
+  },
+};
+```
+
+**Si no usás contraseñas** (`password: false`), `signIn`, `changePassword` y `admin.setPassword` tienen que estar igual, pero pueden devolver un error: la app no las llama. `createEmployee` recibe una contraseña al azar que podés ignorar.
+
+**Lo que tiene que cumplir el servidor:**
+- **El secreto va en el servidor**, nunca en una variable `VITE_`.
+- **Aceptar sólo tu organización**: usá tu *tenant ID*, no `common`, y comprobá la firma, el emisor y el destinatario del token. Las librerías de OpenID Connect lo hacen.
+- **No crear gente sola**: entra quien ya tiene perfil. Si preferís darlos de alta al entrar, que sea siempre como `employee`.
+- **Reconocer a la persona por `oid`**, que no cambia, y no por el email, que puede cambiar o pasar a otro. El email se usa una sola vez, para encontrar al empleado que cargó el admin.
+- **Volver sólo a tu página**: la dirección de vuelta es fija, no viene en el pedido.
+- **Si das de baja a alguien**, cerrá también sus sesiones abiertas.
 
 ## 8. Reglas que tiene que cumplir el servidor
 
@@ -395,6 +456,10 @@ Esta es la lista de lo que hoy hace cumplir la base de Supabase. Un backend prop
 **Visitas**
 - Links: los crea un empleado, duran de 1 hora a 7 días, como mucho 10 vigentes por persona y 20 ingresos por link. Los termina quien lo creó o un admin.
 - Una visita entra a la sala sólo si la puerta está abierta.
+
+**Entrar con un proveedor** (Microsoft u otro)
+- Entra sólo quien ya es empleado. Una cuenta desconocida no crea un perfil.
+- Sólo se aceptan emails comprobados por el proveedor.
 
 **Administración**
 - Crear, borrar y cambiar contraseñas de empleados: sólo admins.

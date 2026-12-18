@@ -66,6 +66,9 @@ export default function PasswordWindow({ email, onClose }) {
           </>
         ) : (
           <form onSubmit={submit}>
+            {backend.login.providers.map((p) => (
+              <p key={p.id} className="muted">Si entrás con {p.name}, no necesitás contraseña acá: la tuya se cambia en tu cuenta de {p.name}.</p>
+            ))}
             {/* Para que el administrador de contraseñas del navegador sepa de qué cuenta es */}
             <input type="email" value={email} autoComplete="username" readOnly hidden />
             <label>

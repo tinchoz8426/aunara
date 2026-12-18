@@ -6,7 +6,10 @@ import Swatches from './Swatches.jsx';
 import PetSettings from './PetSettings.jsx';
 import ThemeSettings from './ThemeSettings.jsx';
 import TeamsSettings from './TeamsSettings.jsx';
-import SetPasswordWindow from './SetPasswordWindow.jsx';
+import SetPasswordWindow, { randomPassword } from './SetPasswordWindow.jsx';
+
+// Entrar con Microsoft (u otro proveedor), si el backend lo ofrece
+const PROVIDERS = backend.login.providers.map((p) => p.name).join(' o ');
 
 const EMPTY = {
   display_name: '',
@@ -21,6 +24,7 @@ const EMPTY = {
 
 export default function AdminPanel({ currentUserId }) {
   const [form, setForm] = useState(EMPTY);
+  const [noPassword, setNoPassword] = useState(PROVIDERS !== ''); // entra con el proveedor
   const [employees, setEmployees] = useState([]);
   const [msg, setMsg] = useState(null); // { type: 'ok' | 'error', text }
   const [busy, setBusy] = useState(false);
@@ -40,7 +44,11 @@ export default function AdminPanel({ currentUserId }) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
-    const { data: created, error } = await backend.admin.createEmployee(form);
+    const { data: created, error } = await backend.admin.createEmployee({
+      ...form,
+      // Sin contraseña: se le pone una al azar, larga, que nadie ve. Si un día la necesita, se le pone otra con 🔑
+      password: noPassword ? `Aa1!${randomPassword()}-${randomPassword()}` : form.password,
+    });
     setBusy(false);
     if (error) {
       setMsg({ type: 'error', text: error.message });
@@ -80,10 +88,18 @@ export default function AdminPanel({ currentUserId }) {
               Email
               <input type="email" value={form.email} onChange={set('email')} required autoComplete="off" />
             </label>
-            <label>
-              Contraseña inicial
-              <input type="text" value={form.password} onChange={set('password')} minLength={6} required autoComplete="off" />
-            </label>
+            {PROVIDERS && noPassword && <p className="muted small">Tiene que ser el mismo email de su cuenta de {PROVIDERS}.</p>}
+            {PROVIDERS && backend.login.password && (
+              <label className="check">
+                <input type="checkbox" checked={noPassword} onChange={(e) => setNoPassword(e.target.checked)} /> Entra con {PROVIDERS}, sin contraseña
+              </label>
+            )}
+            {!noPassword && (
+              <label>
+                Contraseña inicial
+                <input type="text" value={form.password} onChange={set('password')} minLength={6} required autoComplete="off" />
+              </label>
+            )}
             <label>
               Género
               <select value={form.gender} onChange={set('gender')}>
@@ -125,7 +141,7 @@ export default function AdminPanel({ currentUserId }) {
                 <td>
                   {emp.id !== currentUserId && (
                     <div className="row-actions">
-                      <button className="btn small" onClick={() => setPasswordFor(emp)} title="Ponerle una contraseña nueva">🔑 Contraseña</button>
+                      {backend.login.password && <button className="btn small" onClick={() => setPasswordFor(emp)} title="Ponerle una contraseña nueva">🔑 Contraseña</button>}
                       <button className="btn small danger" onClick={() => remove(emp)}>Eliminar</button>
                     </div>
                   )}

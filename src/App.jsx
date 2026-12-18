@@ -93,9 +93,11 @@ export default function App() {
           )}
         </nav>
         <div className="user">
-          <button className="user-name" onClick={() => setChangingPassword(true)} title="Cambiar contraseña">
-            {profile.display_name} <span aria-hidden="true">🔑</span>
-          </button>
+          {backend.login.password ? (
+            <button className="user-name" onClick={() => setChangingPassword(true)} title="Cambiar contraseña">
+              {profile.display_name} <span aria-hidden="true">🔑</span>
+            </button>
+          ) : <span>{profile.display_name}</span>}
           <Clock />
           <span className={`badge ${profile.role}`}>{isAdmin ? 'ADMIN' : 'EMPLEADO'}</span>
           {backend.demo && <span className="badge demo" title="Oficina de prueba: vive sólo en este navegador">DEMO</span>}

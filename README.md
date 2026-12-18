@@ -52,6 +52,8 @@ Cafetería con comida, café y mate, radio con estaciones, terraza con parrilla,
 
 🔌 **Con el backend que quieras:** Supabase de fábrica, una demo que anda sin servidor, o tu propio servidor, base de datos y login. Ver [Elegí tu backend](#-elegí-tu-backend).
 
+🪟 **Con Microsoft, si lo usás:** entrar con la cuenta del trabajo, abrir el chat de Teams de cada persona y recibir los anuncios en un canal. Ver [Con Microsoft](#-con-microsoft).
+
 </td>
 </tr>
 </table>
@@ -110,6 +112,22 @@ La [demo online](https://tinchoz8426.github.io/aunara/) es esta misma versión, 
 
 > 🧩 Para conectarla a tu propio backend, base de datos o sistema de login: **[docs/BACKEND.md](docs/BACKEND.md)**. Explica el contrato operación por operación, el tiempo real, los permisos y todas las reglas que tiene que hacer cumplir el servidor.
 
+## 🪟 Con Microsoft
+
+Si tu equipo usa Microsoft 365, AUNARA se puede conectar. Son tres cosas **optativas, apagadas de fábrica** e independientes: podés activar sólo la que te sirva.
+
+| Qué | Qué hace | Dónde se activa |
+|---|---|---|
+| **Entrar con Microsoft** | Un botón en la pantalla de entrada: cada uno usa su cuenta del trabajo, sin otra contraseña. Sólo entra quien ya está en *Empleados* con ese email | Una vez, en Microsoft Entra, en Supabase y en el `.env`: [paso a paso](INSTALACION.md#entrar-con-la-cuenta-de-microsoft) |
+| **Abrir en Teams** | Un botón en la tarjeta de cada persona que abre su chat en Teams | Desde la app, en *Empleados → Microsoft Teams* |
+| **Avisos en un canal de Teams** | Publica los anuncios nuevos de la cartelera y, a la mañana, quién cumple años | Desde la app, con la dirección de un flujo de Teams: [paso a paso](INSTALACION.md#conectarla-con-microsoft-teams) |
+
+**¿Cuánto cuesta?** Entrar con Microsoft no tiene costo extra si tu empresa ya tiene Microsoft 365. Qué pasa si no lo tiene, y de dónde sacar los datos que pide Supabase: [INSTALACION.md](INSTALACION.md#entrar-con-la-cuenta-de-microsoft).
+
+**¿Con tu propio backend?** También. El botón de entrada aparece con cualquier backend que lo ofrezca, y sirve igual para Google, Keycloak, Okta u otro proveedor con OpenID Connect: está en [docs/BACKEND.md](docs/BACKEND.md#entrar-con-microsoft-u-otro-proveedor), con un [servidor de ejemplo](docs/ejemplos/entrar-con-microsoft.mjs) en Node. Lo de Teams se suma con la sección `teams` del contrato.
+
+En la demo no se conecta nada: se entra eligiendo una persona y no salen avisos. Sí se puede ver el botón *Abrir en Teams*, activándolo con Ana.
+
 ## 🚀 Configuración
 
 > 📘 **Guía completa paso a paso, con requisitos, publicación y solución de problemas: [INSTALACION.md](INSTALACION.md).** Lo que sigue es el resumen, con Supabase (el backend de fábrica).
@@ -159,6 +177,9 @@ npm run dev
 ```
 Abrí <http://localhost:5173> y entrá con el admin. Desde **Empleados** podés crear el resto.
 
+### 6. Microsoft (optativo)
+*Entrar con Microsoft* y los avisos en Teams se configuran aparte, cuando ya anda todo lo demás: ver [Con Microsoft](#-con-microsoft).
+
 </details>
 
 <a id="como-funciona"></a>
@@ -170,6 +191,7 @@ Abrí <http://localhost:5173> y entrá con el admin. Desde **Empleados** podés 
 | Qué | Cómo |
 |---|---|
 | Login | `supabase.auth.signInWithPassword` (email + contraseña) |
+| Entrar con Microsoft (optativo) | `supabase.auth.signInWithOAuth` con el proveedor `azure` (PKCE). Supabase vincula la cuenta con el empleado que tiene ese email. A un desconocido lo frenan el registro cerrado y `handle_new_user()`. Se activa con `VITE_SUPABASE_MICROSOFT=true`: [INSTALACION.md](INSTALACION.md#entrar-con-la-cuenta-de-microsoft) |
 | Crear/eliminar empleados | Edge Function `admin-users`: valida el JWT, verifica `role = 'admin'` y usa la service role key del lado del servidor |
 | Contraseña olvidada | El admin le pone una nueva desde *Empleados → 🔑 Contraseña* (acción `set_password` de `admin-users`, con `auth.admin.updateUserById`). Si se pide, cierra sus sesiones con `end_user_sessions()`, que sólo puede llamar la service role |
 | Permisos | RLS: todos los autenticados ven los perfiles. Cada uno sólo actualiza su propia fila, y un trigger impide que un empleado cambie su rol, su nombre o su email, y sólo le deja usar ítems desbloqueados. Los admins pueden editar todo |
@@ -246,6 +268,12 @@ Tocá cada grupo para ver el detalle:
 - *Sala cerrada:* el RPC `guest_enter` no la deja pasar.
 - *Límites:* 10 links vigentes por persona y 20 ingresos por link. Los usuarios temporales viejos se borran cuando entra otra visita.
 - *Conexión:* videollamada y pantalla compartida son punto a punto. Con gente de afuera es más probable que alguna red lo bloquee; en ese caso hace falta un servidor TURN (`ICE_SERVERS`, `src/screenshare.js`).
+
+**Entrar con Microsoft** (optativo, apagado de fábrica): cada backend dice cómo se entra en su dato `login` (`password`, `providers` y `error`), y `src/components/Login.jsx` muestra un botón por proveedor, que llama a `backend.auth.signInWith`. Con Supabase:
+- *Ida y vuelta:* `signInWithOAuth` manda a la pantalla de Microsoft y vuelve a la página con un código de un solo uso (PKCE), así la sesión no viaja en la dirección. Si algo falla, `takeLoginError()`, en `src/backend/supabase.js`, lo explica en la pantalla de entrada.
+- *Quién entra:* Supabase busca al empleado con ese email y le suma la cuenta de Microsoft; conserva su perfil y su contraseña. A un desconocido lo frenan el registro cerrado y, por las dudas, el trigger `handle_new_user()`, que no crea perfiles para cuentas de un proveedor.
+- *Altas sin contraseña:* en *Empleados*, con *Entra con Microsoft, sin contraseña* marcado, se le pone una al azar que nadie ve. Si un día la necesita, el admin le pone otra con 🔑.
+- Cómo activarlo: [INSTALACION.md](INSTALACION.md#entrar-con-la-cuenta-de-microsoft).
 
 **Cambiar la contraseña:** cada uno toca su nombre, arriba a la derecha (`src/components/PasswordWindow.jsx`, que llama a `backend.auth.changePassword`). Con Supabase, pide la actual, que se comprueba volviendo a entrar con `signInWithPassword` (así no alcanza con encontrar la sesión abierta), y la nueva dos veces, de al menos 8 caracteres. La cambia con `supabase.auth.updateUser`, que también manda la actual por si el proyecto tiene activado *Require current password*. Si se deja marcado, cierra las sesiones de los otros navegadores (`signOut({ scope: 'others' })`). No usa ninguna tabla propia: es Supabase Auth. Si alguien se la olvida, un admin le pone una nueva (ver *Contraseña olvidada*, arriba).
 
@@ -396,6 +424,7 @@ LICENSE                   licencia MIT
 SECURITY.md               cómo avisar de un problema de seguridad
 .github/workflows/demo.yml  publica la demo en GitHub Pages
 docs/BACKEND.md           cómo usar otro backend, base de datos o login
+docs/ejemplos/            servidor de ejemplo para entrar con Microsoft en un backend propio
 docs/capturas/            imágenes de este README
 index.html
 public/                   logo, íconos y sprites de public/assets/modern-office/
@@ -432,7 +461,7 @@ src/
   ticker.js               temporizador que no se frena con la pestaña de fondo
   styles.css
   components/
-    Login.jsx
+    Login.jsx             pantalla de entrada: contraseña, Microsoft u otro proveedor
     Office.jsx            canvas, conexión en vivo y todo lo que pasa en la oficina
     Guest.jsx             lo que ve una visita: la recepción y una sala
     AdminPanel.jsx        empleados (alta, baja y personaje), ambiente, mascotas y Teams

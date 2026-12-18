@@ -309,6 +309,7 @@ export function createDemoBackend() {
         tellAuth();
         return ok();
       },
+      async signInWith() { return fail('En la demo se entra eligiendo una persona.'); },
       async signOut() { signOutHere(); return ok(); },
       async changePassword({ email, current, next, signOutOthers }) {
         const r = await tx((db) => {

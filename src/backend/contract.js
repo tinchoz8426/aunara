@@ -13,7 +13,7 @@
 
 /** Las secciones y las funciones que tiene que tener cada una. */
 export const CONTRACT = {
-  auth: ['session', 'onChange', 'signIn', 'signOut', 'changePassword'],
+  auth: ['session', 'onChange', 'signIn', 'signInWith', 'signOut', 'changePassword'],
   admin: ['createEmployee', 'deleteEmployee', 'setPassword'],
   profiles: ['list', 'get', 'update', 'savePosition', 'teleport', 'checkin'],
   unlocks: ['catalog', 'mine', 'stats'],
@@ -56,9 +56,15 @@ export const fail = (message, code) => ({ data: null, error: { message: String(m
  * backend.id                 nombre del adaptador ('supabase', 'demo'...)
  * backend.configured         false si faltan datos de configuración: la app muestra backend.setupHint
  *
+ * backend.login              cómo se entra (optativo; sin esto, sólo con email y contraseña):
+ *                            { password: true | false, providers: [{ id: 'microsoft', name: 'Microsoft' }], error?: '' }
+ *                            providers: un botón "Entrar con <name>" por cada uno. error: por qué falló al volver
+ *
  * auth.session()                      → { id, email } | null        (sin envolver en { data, error })
  * auth.onChange(cb)                   → función para dejar de escuchar; cb({ id, email } | null)
  * auth.signIn(email, password)        códigos de error: invalid_credentials, rate_limited
+ * auth.signInWith(providerId)         entrar con un proveedor de backend.login: la página se va a su pantalla y
+ *                                     vuelve con la sesión iniciada (o con el motivo en backend.login.error)
  * auth.signOut()
  * auth.changePassword({ email, current, next, signOutOthers })
  *                                     códigos: invalid_credentials, same_password, weak_password, rate_limited

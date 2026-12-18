@@ -23,6 +23,7 @@ async function pick() {
     return { id: NAME, configured: false, setupHint: `No existe el backend "${NAME}". Los que hay: ${Object.keys(ADAPTERS).join(', ')} (en minúsculas). Revisá VITE_BACKEND en el archivo .env.` };
   }
   const b = (await load())();
+  b.login ??= { password: true, providers: [] }; // cómo se entra: ver contract.js
   if (b.configured) {
     const missing = missingParts(b);
     if (missing.length) console.error(`El backend "${NAME}" no cumple el contrato. Le falta: ${missing.join(', ')}`);

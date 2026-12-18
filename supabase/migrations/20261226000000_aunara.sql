@@ -120,6 +120,11 @@ begin
   if new.raw_user_meta_data ->> 'guest' = 'true' then
     return new;
   end if;
+  -- Entrar con Microsoft (u otro proveedor) sirve sólo para quien ya es empleado: Supabase lo encuentra por el
+  -- email y no crea un usuario nuevo. Si llega hasta acá es un desconocido, y no entra aunque el registro esté abierto.
+  if coalesce(new.raw_app_meta_data ->> 'provider', 'email') <> 'email' then
+    raise exception 'Esa cuenta no está dada de alta en AUNARA';
+  end if;
   insert into public.profiles (id, email, display_name)
   values (
     new.id,
