@@ -21,7 +21,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Primero las pruebas: si algo falla, queda publicada la versión anterior
+  pruebas:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/pruebas.yml
+
   build:
+    needs: pruebas
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

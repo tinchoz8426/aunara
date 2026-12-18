@@ -12,13 +12,21 @@ Oficina virtual en pixel art para equipos a distancia: Vite + React 19, Canvas 2
 npm ci                          # instalar
 VITE_BACKEND=demo npm run dev   # correrla sin servidor ni cuentas (http://localhost:5173)
 npm run dev                     # con Supabase (necesita .env, ver .env.example)
+npm test                        # pruebas de la página, en un navegador
 npm run build                   # compilar en dist/: tiene que pasar antes de cada commit
 ```
 
-No hay tests automáticos ni linter. Para verificar un cambio:
+Para verificar un cambio:
 1. `npm run build` sin errores.
-2. Probarlo en la demo (`VITE_BACKEND=demo npm run dev`), entrando con un clic como Ana (admin) u otra persona. Para algo en vivo (presencia, chat, movimiento), abrir dos pestañas con personas distintas.
-3. Mirar la consola del navegador: cero errores.
+2. `npm test`: abre la página en un navegador, entra a la demo y comprueba que no haya errores en la consola. La primera vez, `npx playwright install chromium` (o `PRUEBAS_NAVEGADOR=chrome npm test` para usar el Chrome instalado).
+3. Si tocaste el SQL, `npm run test:base`, con un Postgres descartable: cómo levantarlo está en `tests/base/probar.sh`. **Nunca lo apuntes a un proyecto de Supabase.**
+4. Probarlo en la demo (`VITE_BACKEND=demo npm run dev`), entrando con un clic como Ana (admin) u otra persona. Para algo en vivo (presencia, chat, movimiento), abrir dos pestañas con personas distintas.
+5. Mirar la consola del navegador: cero errores.
+
+GitHub corre las pruebas en cada pull request y antes de publicar la demo (`.github/workflows/pruebas.yml`). No hay linter.
+
+- Una tabla, función o permiso nuevo lleva su prueba en `tests/base/permisos.sql`: que pueda quien corresponde y que **no** pueda el resto.
+- Una pantalla nueva se suma a `tests/pagina/pagina.spec.js`.
 
 Para probar sin esperar: `?hora=22:30` fuerza la luz de esa hora y `?clima=lluvia|llovizna|tormenta|nieve|sol` fuerza el clima.
 

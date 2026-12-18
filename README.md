@@ -393,7 +393,13 @@ npm run dev       # servidor local con recarga automática (http://localhost:517
 npm run build     # versión para publicar, en dist/
 npm run preview   # sirve dist/ para probarla
 VITE_BACKEND=demo npm run dev   # sin Supabase: todo en el navegador
+npm test          # pruebas de la página, en un navegador de verdad
+npm run test:base # pruebas de los permisos de la base
 ```
+
+**Pruebas automáticas:** GitHub las corre en cada *pull request* y antes de publicar la demo. Si algo falla, queda publicada la versión anterior.
+- *Página* (`npm test`): compila, se entra a la demo, se abren todas las secciones, dos personas se ven y chatean en vivo, y no hay errores en la consola. La primera vez, corré `npx playwright install chromium`.
+- *Base* (`npm run test:base`): el SQL se puede volver a correr, y cada uno (sin sesión, visita, empleado y admin) ve y cambia sólo lo que le corresponde. Necesita un Postgres vacío y descartable: los comandos, con Docker, están en `tests/base/probar.sh`. **No la apuntes a tu Supabase.**
 
 Para probar sin esperar, se pueden agregar a la dirección:
 
@@ -424,6 +430,8 @@ LICENSE                   licencia MIT
 SECURITY.md               cómo avisar de un problema de seguridad
 .github/workflows/demo.yml  publica la demo en GitHub Pages
 docs/BACKEND.md           cómo usar otro backend, base de datos o login
+tests/pagina/             pruebas de la página, con Playwright
+tests/base/               pruebas de los permisos de la base
 docs/ejemplos/            servidor de ejemplo para entrar con Microsoft en un backend propio
 docs/capturas/            imágenes de este README
 index.html
@@ -541,7 +549,7 @@ La versión se ve abajo de todo en la pantalla de entrada.
 - **Encontraste un error o tenés una idea:** abrí un [issue](https://github.com/tinchoz8426/aunara/issues). Para un error, contá qué hiciste, qué esperabas y qué pasó, con el navegador que usás y, si podés, una captura.
 - **Querés cambiar algo:**
   1. Hacé un *fork*, creá una rama y probá tu cambio con `VITE_BACKEND=demo npm run dev`.
-  2. Antes de mandarlo, corré `npm run build`.
+  2. Antes de mandarlo, corré `npm run build` y `npm test`. GitHub los repite solo en tu *pull request*.
   3. Abrí un *pull request* contando qué cambia y por qué. Si es algo grande, conviene abrir primero un issue para charlarlo.
 - **Reglas:** seguí las de [Para desarrollar](#para-desarrollar) (si usás un agente de IA, las lee de [AGENTS.md](AGENTS.md)). Lo más importante:
   - las pantallas usan sólo `backend`;

@@ -1,0 +1,54 @@
+# Revisa cada cambio: que compile, que la demo abra y funcione, y que la base respete los permisos.
+#
+# Corre en cada pull request. En la rama main la llama demo.yml antes de publicar: si algo falla, la demo no se
+# actualiza. No usa claves ni se conecta a ningún Supabase.
+name: Pruebas
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch: # también se puede correr a mano, desde la pestaña Actions
+
+permissions:
+  contents: read
+
+jobs:
+  pagina:
+    name: La página compila y la demo funciona
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      # Si algo falla, quedan las capturas de pantalla para descargar
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: capturas
+          path: .pruebas/resultados
+          include-hidden-files: true
+
+  base:
+    name: La base respeta los permisos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pruebas
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm run test:base
+        env:
+          PRUEBAS_DB: postgresql://postgres:pruebas@localhost:5432/postgres
