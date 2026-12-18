@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-38b764?style=flat-square&labelColor=333c57"> <img alt="React 19" src="https://img.shields.io/badge/React-19-41a6f6?style=flat-square&logo=react&logoColor=white&labelColor=333c57"> <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-ffcd75?style=flat-square&logo=vite&logoColor=white&labelColor=333c57"> <img alt="Backend a elección" src="https://img.shields.io/badge/backend-Supabase%20%C2%B7%20demo%20%C2%B7%20el%20tuyo-257179?style=flat-square&labelColor=333c57"> <img alt="Pixel art" src="https://img.shields.io/badge/hecho%20en-pixel%20art-ef7d57?style=flat-square&labelColor=333c57"> <img alt="En español" src="https://img.shields.io/badge/idioma-espa%C3%B1ol-b13e53?style=flat-square&labelColor=333c57">
+  <a href="CHANGELOG.md"><img alt="Versión" src="https://img.shields.io/github/v/tag/tinchoz8426/aunara?label=versi%C3%B3n&style=flat-square&color=a7f070&labelColor=333c57"></a> <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-38b764?style=flat-square&labelColor=333c57"> <img alt="React 19" src="https://img.shields.io/badge/React-19-41a6f6?style=flat-square&logo=react&logoColor=white&labelColor=333c57"> <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-ffcd75?style=flat-square&logo=vite&logoColor=white&labelColor=333c57"> <img alt="Backend a elección" src="https://img.shields.io/badge/backend-Supabase%20%C2%B7%20demo%20%C2%B7%20el%20tuyo-257179?style=flat-square&labelColor=333c57"> <img alt="Pixel art" src="https://img.shields.io/badge/hecho%20en-pixel%20art-ef7d57?style=flat-square&labelColor=333c57"> <img alt="En español" src="https://img.shields.io/badge/idioma-espa%C3%B1ol-b13e53?style=flat-square&labelColor=333c57">
 </p>
 
 <p align="center">
@@ -378,6 +378,8 @@ Se pueden combinar: `?hora=22:30&clima=tormenta`. Sólo cambian lo que ves vos.
 - **Backend:** los componentes usan sólo `backend` (`src/backend/index.js`), nunca Supabase directo. Una operación nueva se agrega al contrato (`src/backend/contract.js`), a los dos adaptadores (`supabase.js` y `demo.js`) y a [docs/BACKEND.md](docs/BACKEND.md).
 - **Base de datos:** todo está en un solo archivo, `supabase/migrations/20261226000000_aunara.sql`, que se tiene que poder volver a correr sin perder datos (`create … if not exists`, `create or replace`, `drop policy if exists`). Los cambios se agregan ahí, no en migraciones nuevas.
 - **Permisos:** toda tabla nueva usa `is_member()` en su política de lectura (ver *Visitas*).
+- **Cambios:** cada cambio que se note se anota en [CHANGELOG.md](CHANGELOG.md), en *Sin publicar*.
+
 - **Gráficos:** pixel art dibujado con código, a 16 px por casillero.
 - **Textos:** en español rioplatense, cortos y sin tecnicismos.
 
@@ -385,6 +387,7 @@ Se pueden combinar: `?hora=22:30&clima=tormenta`. Sólo cambian lo que ves vos.
 <summary><b>🗂️ Estructura de archivos</b></summary>
 
 ```
+CHANGELOG.md              qué cambió en cada versión
 INSTALACION.md            guía de instalación paso a paso
 LICENSE                   licencia MIT
 SECURITY.md               cómo avisar de un problema de seguridad
@@ -485,6 +488,18 @@ supabase/
 
 </details>
 
+### 🏷️ Publicar una versión
+
+Sigue [Versionado Semántico](https://semver.org/lang/es/); qué significa cada número está en [CHANGELOG.md](CHANGELOG.md).
+
+1. En `CHANGELOG.md`, pasá lo de *Sin publicar* a un título nuevo con el número y la fecha (`## 1.1.0 · 2027-01-20`). Si cambió la base o las funciones, decilo; si es MAYOR, agregá **⚠️ Antes de actualizar** con los pasos a mano.
+2. Guardá ese cambio: `git commit -am "doc: cambios de la 1.1.0"`.
+3. Subí el número: `npm version minor` (o `patch`, o `major`). Cambia `package.json`, hace el commit y crea la etiqueta `v1.1.0`.
+4. Subilo con la etiqueta: `git push --follow-tags`.
+5. Opcional: en GitHub, *Releases → Draft a new release*, elegí la etiqueta y pegá lo del CHANGELOG.
+
+La versión se ve abajo de todo en la pantalla de entrada.
+
 ## 🤝 Colaborar
 
 ¡Toda ayuda suma! Errores, ideas, dibujos, traducciones o código.
@@ -497,7 +512,8 @@ supabase/
 - **Reglas:** seguí las de [Para desarrollar](#para-desarrollar). Lo más importante:
   - las pantallas usan sólo `backend`;
   - los cambios a la base van en el único archivo SQL, que se tiene que poder volver a correr;
-  - los textos van en castellano, cortos y sin tecnicismos.
+  - los textos van en castellano, cortos y sin tecnicismos;
+  - si tu cambio se nota, anotalo en [CHANGELOG.md](CHANGELOG.md), en *Sin publicar*.
 - **Problemas de seguridad:** no los publiques en un issue. Avisá en privado desde **[este formulario](https://github.com/tinchoz8426/aunara/security/advisories/new)** (pestaña *Security → Report a vulnerability*). Qué contar y qué pasa después: [SECURITY.md](SECURITY.md).
 
 Al colaborar, aceptás que tu aporte se publique con la misma licencia MIT.

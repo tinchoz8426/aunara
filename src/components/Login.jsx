@@ -77,6 +77,7 @@ export default function Login() {
             )}
           </p>
         )}
+        <p className="app-version muted">v{__APP_VERSION__}</p>
       </form>
     </div>
   );

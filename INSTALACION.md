@@ -265,6 +265,10 @@ Para que otra persona también sea **administradora**, corré en el SQL Editor l
 
 ## Actualizar a una versión nueva
 
+Antes, mirá en [CHANGELOG.md](CHANGELOG.md) qué cambió desde tu versión (la tuya se ve abajo de todo en la pantalla de entrada). Si el primer número cambia (por ejemplo, de `1.4.0` a `2.0.0`), esa versión tiene una sección **⚠️ Antes de actualizar** con pasos a mano: seguilos.
+
+> Para quedarte en una versión fija en vez de seguir lo último: con Git, `git checkout v1.0.0`; sin Git, bajá el ZIP de esa versión desde la pestaña *Tags* del repositorio.
+
 1. **Bajá el código nuevo.** Con Git: `git pull`. Sin Git: descargá el ZIP nuevo y copiá tu `.env` a la carpeta nueva.
 2. **Base de datos:** volvé a correr `supabase/migrations/20261226000000_aunara.sql` completo en el SQL Editor. No borra nada: agrega lo que falte.
 3. **Funciones:** si cambiaron los archivos de `supabase/functions/`, volvé a publicarlas como en el paso 4.

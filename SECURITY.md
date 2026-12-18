@@ -28,7 +28,7 @@ AUNARA es un proyecto abierto mantenido a pulmón: los tiempos son de buena fe, 
 
 ## Qué versión recibe arreglos
 
-Sólo la última versión de la rama `main`. Si tenés AUNARA instalada, actualizala siguiendo [INSTALACION.md](INSTALACION.md#actualizar-a-una-versión-nueva).
+Sólo la última versión publicada (ver [CHANGELOG.md](CHANGELOG.md)). Los arreglos de seguridad salen como una versión nueva y se avisan ahí. Si tenés AUNARA instalada, actualizala siguiendo [INSTALACION.md](INSTALACION.md#actualizar-a-una-versión-nueva).
 
 ## Qué entra y qué no
 
