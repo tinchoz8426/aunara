@@ -46,7 +46,7 @@ function seed() {
   const db = {
     users: [], profiles: [], stats: [], desks: DESKS.map((d, i) => ({ id: d.id, open: d.open, sort: i, owner: null, seat_x: d.seat.x, seat_y: d.seat.y })),
     desk_setups: [], chat_messages: [], desk_notes: [], daily_notes: [], announcements: [], birthdays: [], room_locks: [],
-    visits: [], guests: [], settings: { cat: true, dog: true, theme: 'neutral' }, seq: { chat: 0, note: 0, ann: 0 },
+    visits: [], guests: [], settings: { cat: true, dog: true, theme: 'neutral', teams: false }, seq: { chat: 0, note: 0, ann: 0 },
   };
   PEOPLE.forEach((p) => {
     const id = addPerson(db, {
@@ -597,11 +597,18 @@ export function createDemoBackend() {
       async get() { return ok({ ...(await read()).settings }); },
       update: asMember((db, id, changes) => {
         if (!isAdmin(db, id)) return ok([]);
-        const allowed = Object.fromEntries(Object.entries(changes).filter(([k]) => ['cat', 'dog', 'theme'].includes(k)));
+        const allowed = Object.fromEntries(Object.entries(changes).filter(([k]) => ['cat', 'dog', 'theme', 'teams'].includes(k)));
         Object.assign(db.settings, allowed);
         emit('office_settings', 'UPDATE', db.settings);
         return ok([{ id: true }]);
       }),
+    },
+
+    // La demo no manda nada afuera del navegador: sólo se puede probar el botón "Abrir en Teams"
+    teams: {
+      status: asReader((db, id) => (isAdmin(db, id) ? ok({ configured: false, announcements: true, birthdays: true }) : fail('Sólo un admin puede verlo'))),
+      save: async () => fail('En la demo no se mandan avisos a Teams'),
+      test: async () => fail('En la demo no se mandan avisos a Teams'),
     },
 
     visits: (() => {

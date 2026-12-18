@@ -67,6 +67,8 @@ h2 { font-size: 12px; color: var(--accent); margin: 0 0 12px; }
     -3px 0 0 0 var(--border), 3px 0 0 0 var(--border),
     inset -3px -3px 0 0 rgba(0,0,0,0.35);
   user-select: none;
+  text-align: center;
+  text-decoration: none;
 }
 .btn:hover:not(:disabled) { filter: brightness(1.2); }
 .btn:active:not(:disabled) { box-shadow: 0 -3px 0 0 var(--border), 0 3px 0 0 var(--border), -3px 0 0 0 var(--border), 3px 0 0 0 var(--border), inset 3px 3px 0 0 rgba(0,0,0,0.35); }
@@ -314,6 +316,10 @@ kbd { background: var(--bg2); padding: 2px 5px; margin: 0 2px; color: var(--ligh
 .pet-row { display: flex; flex-direction: row; align-items: center; gap: 12px; cursor: pointer; font-size: 10px; margin-top: 8px; }
 .pet-row input { width: 18px; height: 18px; flex: none; margin: 0; }
 .pet-row canvas { width: 72px; height: 54px; image-rendering: pixelated; }
+.teams-settings .btn { margin-top: 12px; }
+.teams-settings .teams-connect { margin-top: 16px; }
+.teams-settings .teams-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.teams-settings ol { margin: 10px 0 14px; padding-left: 22px; font-size: 8px; line-height: 1.9; }
 .pet-row canvas.off { opacity: 0.35; filter: grayscale(1); }
 table { width: 100%; border-collapse: collapse; font-size: 8px; }
 th { text-align: left; color: var(--muted); padding: 6px 8px; border-bottom: 3px solid var(--border); }

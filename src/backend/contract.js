@@ -24,6 +24,7 @@ export const CONTRACT = {
   deskNotes: ['marks', 'mine', 'leave', 'remove'],
   board: ['load', 'saveAnnouncement', 'deleteAnnouncement', 'setBirthday', 'clearBirthday'],
   settings: ['get', 'update'],
+  teams: ['status', 'save', 'test'],
   visits: ['list', 'create', 'token', 'end'],
   guest: ['info', 'enter', 'current', 'move', 'leave', 'signOut', 'channel'],
   live: ['channel', 'changes'],
@@ -101,8 +102,13 @@ export const fail = (message, code) => ({ data: null, error: { message: String(m
  * board.deleteAnnouncement(id)
  * board.setBirthday(userId, month, day) / board.clearBirthday(userId)
  *
- * settings.get()                      → { cat, dog, theme } | null
+ * settings.get()                      → { cat, dog, theme, teams } | null
  * settings.update(changes)            → [{ id }] (vacío = no es admin)
+ *
+ * teams.*                             avisos en un canal de Microsoft Teams, sólo admins:
+ * teams.status()                      → { configured, announcements, birthdays } (nunca la dirección del canal)
+ * teams.save({ url?, announcements?, birthdays? })   url '' = desconectar; lo que no viene queda como está
+ * teams.test()                        manda un aviso de prueba; error si Teams no lo aceptó
  *
  * visits.list()                       → { visits, guests }
  * visits.create({ name, room, hours }) → { id, token }

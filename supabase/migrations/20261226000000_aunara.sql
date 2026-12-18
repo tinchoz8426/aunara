@@ -11,6 +11,7 @@
 --   4. Edición del perfil  8. Parte del día y notitas
 --   9. Cartelera          10. Ajustes
 --  11. Visitas            12. Permisos y Realtime
+--  13. Microsoft Teams (optativo)
 -- =========================================================
 
 -- =========================================================
@@ -1113,6 +1114,8 @@ alter table public.office_settings add column if not exists theme text not null 
 alter table public.office_settings drop constraint if exists office_settings_theme_check;
 alter table public.office_settings add constraint office_settings_theme_check
   check (theme in ('neutral', 'summer', 'autumn', 'winter', 'spring', 'christmas', 'worldcup', 'anniversary'));
+-- Botón "Abrir en Teams" en la tarjeta de cada persona (ver la sección 13)
+alter table public.office_settings add column if not exists teams boolean not null default false;
 insert into public.office_settings default values on conflict do nothing;
 
 alter table public.office_settings enable row level security;
@@ -1127,7 +1130,7 @@ create policy "office_settings: admin cambia"
   using ((select public.is_admin())) with check ((select public.is_admin()));
 
 revoke all on public.office_settings from anon, authenticated;
-grant select, update (cat, dog, theme) on public.office_settings to authenticated;
+grant select, update (cat, dog, theme, teams) on public.office_settings to authenticated;
 
 -- Las visitas no leen la tabla: les llega con my_visit()
 create or replace function public.active_pets()
@@ -1397,3 +1400,161 @@ create policy "office: autenticados pueden enviar"
     (realtime.topic() = 'office' and realtime.messages.extension in ('broadcast', 'presence') and (select public.is_member()))
     or (realtime.messages.extension = 'broadcast' and public.can_join_visit(realtime.topic()))
   );
+
+-- =========================================================
+-- 13. Microsoft Teams (optativo, apagado de fábrica)
+--
+-- * Avisa en un canal de Teams cuando se publica un anuncio y, a las 9 de la
+--   mañana, quién cumple años. Los manda la base, con pg_net.
+-- * La dirección del canal es secreta (quien la tiene puede escribir en él): la
+--   carga un admin y nadie la puede volver a leer desde la página.
+-- * Si Teams falla, el anuncio se publica igual.
+-- =========================================================
+create table if not exists public.teams_config (
+  id            boolean primary key default true check (id),
+  url           text,
+  announcements boolean not null default true,
+  birthdays     boolean not null default true
+);
+insert into public.teams_config default values on conflict do nothing;
+
+-- Sin políticas ni permisos a propósito: sólo la usan las funciones de acá abajo
+alter table public.teams_config enable row level security;
+revoke all on public.teams_config from anon, authenticated;
+
+do $$
+begin
+  create extension if not exists pg_net;
+exception when others then
+  raise notice 'pg_net no disponible (%): habilitalo en Database → Extensions para avisar en Teams', sqlerrm;
+end $$;
+
+-- Manda una tarjeta al canal. Devuelve el número de envío, o null si no hay canal.
+create or replace function public.teams_send(p_title text, p_body text)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  target text := (select url from public.teams_config);
+  sent bigint;
+begin
+  if target is null then return null; end if;
+  select net.http_post(
+    url := target,
+    body := jsonb_build_object('type', 'message', 'attachments', jsonb_build_array(jsonb_build_object(
+      'contentType', 'application/vnd.microsoft.card.adaptive',
+      'content', jsonb_build_object(
+        '$schema', 'http://adaptivecards.io/schemas/adaptive-card.json',
+        'type', 'AdaptiveCard',
+        'version', '1.4',
+        'body', jsonb_build_array(jsonb_build_object('type', 'TextBlock', 'text', p_title, 'weight', 'Bolder', 'size', 'Medium', 'wrap', true))
+          || case when btrim(coalesce(p_body, '')) = '' then '[]'::jsonb
+             else jsonb_build_array(jsonb_build_object('type', 'TextBlock', 'text', p_body, 'wrap', true)) end
+      )
+    ))),
+    headers := '{"Content-Type": "application/json"}'::jsonb,
+    timeout_milliseconds := 10000
+  ) into sent;
+  return sent;
+end $$;
+
+create or replace function public.teams_on_announcement()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select announcements from public.teams_config) then
+    perform public.teams_send('📌 ' || new.title, new.body);
+  end if;
+  return null;
+exception when others then
+  raise warning 'No se pudo avisar en Teams: %', sqlerrm;
+  return null;
+end $$;
+
+drop trigger if exists announcements_teams on public.announcements;
+create trigger announcements_teams
+  after insert on public.announcements
+  for each row execute function public.teams_on_announcement();
+
+-- El 29/2 se festeja el 28 si el año no es bisiesto, igual que en src/board.js
+create or replace function public.teams_birthdays()
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  today date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+  names text;
+begin
+  if not (select birthdays from public.teams_config) then return; end if;
+  select string_agg(p.display_name, ', ' order by p.display_name) into names
+  from public.birthdays b join public.profiles p on p.id = b.user_id
+  where (b.month = extract(month from today) and b.day = extract(day from today))
+     or (b.month = 2 and b.day = 29 and to_char(today, 'MM-DD') = '02-28' and to_char(today + 1, 'MM-DD') = '03-01');
+  if names is not null then perform public.teams_send('🎂 ¡Hoy hay cumpleaños!', names); end if;
+end $$;
+
+revoke execute on function public.teams_send(text, text) from public, anon, authenticated;
+revoke execute on function public.teams_on_announcement() from public, anon, authenticated;
+revoke execute on function public.teams_birthdays() from public, anon, authenticated;
+
+-- ---------- Lo que usa el panel Empleados (sólo admins) ----------
+create or replace function public.teams_status()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'Sólo un admin puede verlo'; end if;
+  return (select jsonb_build_object('configured', url is not null, 'announcements', announcements, 'birthdays', birthdays)
+          from public.teams_config);
+end $$;
+
+-- null = dejar como está. p_url vacío = desconectar el canal.
+create or replace function public.teams_save(p_url text default null, p_announcements boolean default null, p_birthdays boolean default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare clean text := btrim(p_url);
+begin
+  if not public.is_admin() then raise exception 'Sólo un admin puede cambiarlo'; end if;
+  -- Sólo direcciones de flujos de Microsoft: la base no tiene que poder llamar a cualquier lado
+  if clean <> '' and (char_length(clean) > 2000
+    or clean !~* '^https://[a-z0-9.-]+\.(environment\.api\.powerplatform\.com|logic\.azure\.com)(:443)?/[^\s]+$') then
+    raise exception 'Esa dirección no es de un flujo de Teams. Copiala de nuevo desde Workflows.';
+  end if;
+  if clean <> '' and not exists (select 1 from pg_catalog.pg_extension where extname = 'pg_net') then
+    raise exception 'Falta activar pg_net en Supabase (Database → Extensions).';
+  end if;
+  update public.teams_config set
+    url = case when p_url is null then url else nullif(clean, '') end,
+    announcements = coalesce(p_announcements, announcements),
+    birthdays = coalesce(p_birthdays, birthdays)
+  where id;
+end $$;
+
+create or replace function public.teams_test()
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare sent bigint;
+begin
+  if not public.is_admin() then raise exception 'Sólo un admin puede probarlo'; end if;
+  sent := public.teams_send('👋 AUNARA ya está conectada', 'Acá van a llegar los avisos de la oficina.');
+  if sent is null then raise exception 'Todavía no hay un canal conectado.'; end if;
+  return sent;
+end $$;
+
+-- Qué contestó Teams: null si todavía no contestó
+create or replace function public.teams_test_result(p_id bigint)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'Sólo un admin puede probarlo'; end if;
+  return (select jsonb_build_object('ok', coalesce(r.status_code between 200 and 299, false), 'status', r.status_code)
+          from net._http_response r where r.id = p_id);
+end $$;
+
+revoke execute on function public.teams_status() from public, anon;
+revoke execute on function public.teams_save(text, boolean, boolean) from public, anon;
+revoke execute on function public.teams_test() from public, anon;
+revoke execute on function public.teams_test_result(bigint) from public, anon;
+grant execute on function public.teams_status() to authenticated;
+grant execute on function public.teams_save(text, boolean, boolean) to authenticated;
+grant execute on function public.teams_test() to authenticated;
+grant execute on function public.teams_test_result(bigint) to authenticated;
+
+-- Cumpleaños: todos los días a las 9 de Argentina (12:00 UTC)
+do $$
+begin
+  perform cron.unschedule(jobid) from cron.job where jobname = 'aunara-teams-birthdays';
+  perform cron.schedule('aunara-teams-birthdays', '0 12 * * *', 'select public.teams_birthdays()');
+exception when others then
+  raise notice 'pg_cron no disponible (%): habilitalo en Database → Extensions para avisar los cumpleaños en Teams', sqlerrm;
+end $$;

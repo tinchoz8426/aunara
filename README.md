@@ -31,7 +31,7 @@
 <td width="33%" valign="top">
 
 ### 💼 Para trabajar
-Videollamadas de a dos, compartir pantalla en las salas, chat general y privado con menciones, salas que se cierran ("Ocupado"), disponibilidad, modo concentración, presencial o remoto, parte del día, cartelera de anuncios y notitas en el escritorio.
+Videollamadas de a dos, compartir pantalla en las salas, chat general y privado con menciones, salas que se cierran ("Ocupado"), disponibilidad, modo concentración, presencial o remoto, parte del día, cartelera de anuncios (que también puede avisar en Microsoft Teams) y notitas en el escritorio.
 
 </td>
 <td width="33%" valign="top">
@@ -232,6 +232,8 @@ Tocá cada grupo para ver el detalle:
 
 **Parte del día:** botón *Parte*, arriba a la izquierda. Cada uno escribe hasta 140 caracteres sobre lo que está haciendo; se ve en ese panel y en la tarjeta de su personaje, también si está desconectado. Uno por persona y por día (hora de Argentina), en la tabla `daily_notes`; cada uno edita sólo el suyo de hoy. Al escribir se borran los propios de más de 30 días.
 
+**Microsoft Teams** (optativo, apagado de fábrica): un admin lo configura en **Empleados → Microsoft Teams** (`src/components/TeamsSettings.jsx`). *Abrir en Teams*, en la tarjeta de cada persona, abre su chat usando su email (`src/teams.js`, columna `teams` de `office_settings`). Los avisos de anuncios y cumpleaños los manda la base con **pg_net** a un flujo de Teams: la dirección queda en `teams_config`, que nadie puede leer desde la página. Cómo conectarlo: [INSTALACION.md](INSTALACION.md#conectarla-con-microsoft-teams).
+
 **Cartelera:** en la recepción (clic, <kbd>E</kbd> o el botón *Cartelera*). Muestra anuncios, cumpleaños de los próximos 30 días e ingresos de los últimos 14 (`src/board.js`, `src/components/Board.jsx`). Los anuncios (tabla `announcements`) sólo los escriben los admins, por RLS; se pueden fijar y hacer vencer. El cumpleaños (tabla `birthdays`) lo carga cada uno si quiere, sin el año. Los ingresos salen de la fecha de alta en `profiles`. Las novedades sin leer se recuerdan en `localStorage`. El día del cumpleaños, el escritorio de esa persona aparece con globos y torta (`src/game/party.js`).
 
 **Escritorio propio:** cada empleado recibe uno libre de los espacios de trabajo al darse de alta (48 lugares; si se llenan, entra sin escritorio). En *Mi escritorio* lo decora con dos objetos y una alfombrilla, y se puede mudar a otro libre; los de Gerencia y las oficinas los asigna un admin. Los objetos están en la tabla `cosmetics` (`desk_item`, `desk_mat`) y se dibujan en `src/game/deskItems.js`. Si se agregan o mueven escritorios en `src/game/map.js`, hay que actualizar la tabla `desks` (id = `x-y`, silla en `seat_x`, `seat_y`). Nadie más se puede sentar en un escritorio con dueño, aunque no esté conectado; lo validan la app y el servidor.
@@ -405,6 +407,7 @@ src/
     contract.js           el contrato: qué tiene que ofrecer cualquier backend
     supabase.js           adaptador de Supabase (el de fábrica; las visitas tienen su propia sesión)
     demo.js               adaptador sin servidor, para probar AUNARA
+  teams.js                enlace al chat de Microsoft Teams
   board.js                cartelera: anuncios, cumpleaños e ingresos
   cosmetics.js            requisitos de los desbloqueables y su progreso
   dailyNotes.js           parte del día
@@ -432,9 +435,10 @@ src/
     Login.jsx
     Office.jsx            canvas, conexión en vivo y todo lo que pasa en la oficina
     Guest.jsx             lo que ve una visita: la recepción y una sala
-    AdminPanel.jsx        empleados (alta, baja y personaje), ambiente y mascotas
+    AdminPanel.jsx        empleados (alta, baja y personaje), ambiente, mascotas y Teams
     ThemeSettings.jsx     elegir el ambiente de la oficina
     PetSettings.jsx       prender o apagar las mascotas
+    TeamsSettings.jsx     Microsoft Teams: botón y avisos en un canal
     Wardrobe.jsx          "Mi personaje": colores, estilos y desbloqueables
     CharacterPreview.jsx
     Swatches.jsx          selector de colores

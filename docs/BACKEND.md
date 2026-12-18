@@ -248,8 +248,18 @@ Un **mensaje** es: `id` (número que crece), `sender`, `recipient` (`null` = gen
 
 | Operación | Devuelve |
 |---|---|
-| `get()` | `{ cat, dog, theme }` o `null`. `theme`: `neutral`, `summer`, `autumn`, `winter`, `spring`, `christmas`, `worldcup`, `anniversary` |
+| `get()` | `{ cat, dog, theme, teams }` o `null`. `teams`: si se muestra *Abrir en Teams*. `theme`: `neutral`, `summer`, `autumn`, `winter`, `spring`, `christmas`, `worldcup`, `anniversary` |
 | `update(changes)` | `[{ id }]`; vacío si no es admin |
+
+### `teams`: avisos en un canal de Microsoft Teams (sólo admins)
+
+| Operación | Devuelve |
+|---|---|
+| `status()` | `{ configured, announcements, birthdays }`: si hay un canal conectado y qué avisos manda. **Nunca la dirección del canal** |
+| `save({ url, announcements, birthdays })` | — Lo que no viene queda como está. `url` vacía = desconectar |
+| `test()` | — Manda un aviso de prueba y espera la respuesta. `error` si Teams no lo aceptó |
+
+Los avisos los manda el servidor, no la página. El formato es una *Adaptive Card*: está en `teams_send`, en el archivo SQL. Si no te interesa Teams, `status` puede devolver un error y esa parte del panel no aparece.
 
 ### `visits`: links para gente de afuera (lado del empleado)
 
@@ -375,6 +385,12 @@ Esta es la lista de lo que hoy hace cumplir la base de Supabase. Un backend prop
 
 **Ajustes**
 - Sólo los admins.
+
+**Microsoft Teams**
+- Conectar, desconectar, elegir avisos y probar: sólo los admins.
+- La dirección del canal es secreta: no se devuelve nunca, ni a un admin.
+- Sólo se aceptan direcciones `https` de flujos de Microsoft (`*.environment.api.powerplatform.com` y `*.logic.azure.com`), para que el servidor no pueda llamar a cualquier lado.
+- Se avisa al publicar un anuncio (no al editarlo) y, a las 9 de la mañana, quién cumple años. Si Teams falla, el anuncio se publica igual.
 
 **Visitas**
 - Links: los crea un empleado, duran de 1 hora a 7 días, como mucho 10 vigentes por persona y 20 ingresos por link. Los termina quien lo creó o un admin.

@@ -24,6 +24,7 @@ import { groupPhoto } from '../game/photo.js';
 import { STATIONS, cleanStation, newerRadio } from '../radio.js';
 import { isNight } from '../daylight.js';
 import { DEFAULTS, fetchSettings } from '../settings.js';
+import { teamsChat } from '../teams.js';
 import { VideoCall, CALL_EVENTS } from '../videocall.js';
 import Call, { CALL_NOTICES } from './Call.jsx';
 import { isAway, notify, notifyState, setQuiet, enableNotifications, disableNotifications } from '../notifications.js';
@@ -53,6 +54,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
   const [roster, setRoster] = useState([]);
+  const [teamsOn, setTeamsOn] = useState(false); // ¿mostrar "Abrir en Teams"? Lo decide un admin
   const [onlineIds, setOnlineIds] = useState([]);
   const [status, setStatus] = useState('conectando');
   const [toasts, setToasts] = useState([]);
@@ -232,6 +234,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
       if (cancelled) return;
       gameRef.current?.setPets(s ?? DEFAULTS);
       gameRef.current?.setTheme(s?.theme);
+      setTeamsOn(Boolean(s?.teams));
     };
 
     const loadBoard = async () => {
@@ -440,7 +443,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
     setRoom(roomAt(profile.x, profile.y)?.id ?? null);
 
     const refreshRoster = () => {
-      setRoster([...game.players.values()].filter((p) => p.role !== 'guest').map((p) => ({ id: p.id, name: p.name, role: p.role, color: p.look.color }))
+      setRoster([...game.players.values()].filter((p) => p.role !== 'guest').map((p) => ({ id: p.id, name: p.name, role: p.role, color: p.look.color, email: p.email }))
         .sort((a, b) => a.name.localeCompare(b.name)));
     };
 
@@ -1249,7 +1252,7 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
             aria-label={p.name}
             style={{
               left: `clamp(120px, ${card.x - (canvasRef.current?.getBoundingClientRect().left ?? 0)}px, calc(100% - 120px))`,
-              top: `clamp(16px, ${card.y - (canvasRef.current?.getBoundingClientRect().top ?? 0) + 24}px, calc(100% - ${notes ? 345 : 275}px))`,
+              top: `clamp(16px, ${card.y - (canvasRef.current?.getBoundingClientRect().top ?? 0) + 24}px, calc(100% - ${(notes ? 345 : 275) + (teamsOn ? 40 : 0)}px))`,
             }}
           >
             <div className="card-head">
@@ -1270,6 +1273,9 @@ export default function Office({ active = true, profile, onSelfDeleted, onOpenOf
             <button className="btn" onClick={() => { setChatWith({ id: card.id, n: Date.now() }); setCard(null); }}>💬 Mensaje</button>
             <button className="btn" disabled={!isOn || Boolean(duel) || dueling.has(card.id) || Boolean(av.end)} onClick={() => { setPicker({ peer: card.id }); setCard(null); document.activeElement?.blur(); }}>{dueling.has(card.id) ? 'Jugando' : '🎮 Jugar'}</button>
             {card.id !== profile.id && <button className="btn" onClick={() => { setNoteFor(card.id); setCard(null); }}>📝 Dejar notita</button>}
+            {teamsOn && p.email && card.id !== profile.id && (
+              <a className="btn" href={teamsChat(p.email)} target="_blank" rel="noreferrer" title={`Abrir el chat con ${p.name} en Microsoft Teams`} onClick={() => setCard(null)}>↗ Abrir en Teams</a>
+            )}
           </div>
         );
       })()}

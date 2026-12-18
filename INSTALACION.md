@@ -33,12 +33,13 @@ Esta guía explica, paso a paso, qué hace falta para tener tu propia oficina AU
 10. [Paso 8: Publicarla en internet](#paso-8-publicarla-en-internet)
 11. [Paso 9: Sumar a tu equipo](#paso-9-sumar-a-tu-equipo)
 12. [Actualizar a una versión nueva](#actualizar-a-una-versión-nueva)
-13. [Adaptarla a tu organización](#adaptarla-a-tu-organización)
-14. [Servicios externos y privacidad](#servicios-externos-y-privacidad)
-15. [Qué necesita cada persona que la usa](#qué-necesita-cada-persona-que-la-usa)
-16. [Limitaciones conocidas](#limitaciones-conocidas)
-17. [Problemas comunes](#problemas-comunes)
-18. [Seguridad: lo que nunca hay que hacer](#seguridad-lo-que-nunca-hay-que-hacer)
+13. [Conectarla con Microsoft Teams](#conectarla-con-microsoft-teams)
+14. [Adaptarla a tu organización](#adaptarla-a-tu-organización)
+15. [Servicios externos y privacidad](#servicios-externos-y-privacidad)
+16. [Qué necesita cada persona que la usa](#qué-necesita-cada-persona-que-la-usa)
+17. [Limitaciones conocidas](#limitaciones-conocidas)
+18. [Problemas comunes](#problemas-comunes)
+19. [Seguridad: lo que nunca hay que hacer](#seguridad-lo-que-nunca-hay-que-hacer)
 
 ---
 
@@ -277,6 +278,30 @@ Antes, mirá en [CHANGELOG.md](CHANGELOG.md) qué cambió desde tu versión (la 
 
 ---
 
+## Conectarla con Microsoft Teams
+
+Es optativo y viene apagado. Se configura desde la app, con un administrador, en **Empleados → Microsoft Teams**.
+
+> **¿Venís de una versión anterior?** Primero volvé a correr el SQL completo (paso 3).
+
+**Botón "Abrir en Teams":** marcá *Mostrar "Abrir en Teams"*. Aparece al tocar a una persona y abre su chat en Teams. El email de cada uno en AUNARA tiene que ser el mismo que usa en Teams.
+
+**Avisos en un canal** (anuncios nuevos de la cartelera y cumpleaños, a las 9 de la mañana):
+
+1. En Teams, tocá **···** al lado del canal y elegí **Flujos de trabajo** (*Workflows*).
+2. Elegí la plantilla que publica en un canal cuando llega un *webhook* y seguí los pasos. Al terminar te da una dirección que empieza con `https://`.
+3. Pegala en AUNARA, en **Dirección del flujo**, y tocá **Conectar**.
+4. Tocá **Mandar una prueba** y fijate que el mensaje aparezca en el canal.
+
+- **La dirección es secreta:** quien la tiene puede escribir en el canal. AUNARA la guarda en la base y no la vuelve a mostrar.
+- Los avisos usan la extensión **pg_net** de Supabase, y los cumpleaños también **pg_cron**. Si falta alguna, activala en **Database → Extensions** y volvé a correr el SQL (paso 3).
+- Si tu empresa no deja crear flujos, pedíselo a quien administra Microsoft 365.
+- El flujo es de la persona que lo creó: si se va de la empresa, puede dejar de andar. Conviene sumarle otro dueño.
+
+**Para apagarlo:** desmarcá el botón o los avisos que no quieras. **Desconectar** borra la dirección del canal; después borrá también el flujo en Teams.
+
+---
+
 ## Adaptarla a tu organización
 
 AUNARA viene pensada para un equipo en Argentina. Esto es lo que conviene revisar:
@@ -303,6 +328,7 @@ Además de tu propio proyecto de Supabase, la página se conecta con:
 |---|---|---|---|
 | **Google Fonts** | La letra pixelada *Press Start 2P* | La dirección de internet de quien abre la página | Descargá la fuente (licencia libre OFL), ponela en `public/` y cambiá el `<link>` de `index.html` |
 | **Servidores STUN de Google** | Que las videollamadas y la pantalla compartida encuentren el camino entre dos computadoras. **El video no pasa por ahí** | La dirección de internet, al empezar una llamada | Cambiá `ICE_SERVERS` en `src/screenshare.js` por servidores propios |
+| **Microsoft Teams** (sólo si lo conectás) | Los avisos en un canal y el botón *Abrir en Teams* | Los anuncios y los nombres de quienes cumplen años. Al tocar el botón, el email de esa persona | No conectarlo: viene apagado |
 | **Open-Meteo** | El clima real de la ciudad que elige cada uno | Las coordenadas **aproximadas** de esa ciudad (no la ubicación de la persona) y la dirección de internet. **Gratis sólo para uso no comercial** | Cada persona lo apaga en el botón del clima. Para quitarlo del todo o cambiar de servicio: `src/weather.js` |
 
 **No hay** publicidad, estadísticas de uso ni rastreo de ningún tipo.
@@ -347,6 +373,7 @@ Además de tu propio proyecto de Supabase, la página se conecta con:
 | Las **visitas** no pueden entrar con el link | Falta la función `visit`, o tiene **Verify JWT** activado | Paso 4, función `visit` |
 | **No anda la cámara** o compartir pantalla | La página no está en `https://`, o falta el permiso | Usá `https://` (o `localhost` para probar) y aceptá el permiso del navegador |
 | La videollamada **no conecta** entre algunas personas | Alguna de las redes bloquea las conexiones directas | Hace falta un servidor TURN (ver [Limitaciones](#limitaciones-conocidas)) |
+| **Los avisos no llegan a Teams** | El flujo se apagó o se borró, o falta `pg_net` (o `pg_cron`, para los cumpleaños) | En **Empleados → Microsoft Teams** tocá *Mandar una prueba*. Si falla, creá el flujo de nuevo y conectalo |
 | El **chat general viejo** no se borra | `pg_cron` no está activado | Activalo y volvé a correr el SQL (paso 3) |
 | **Supabase pausó el proyecto** | En el plan gratuito pasa tras varios días sin uso | Entrá al panel de Supabase, abrí el proyecto y reanudalo (botón **Restore**) |
 | Hice cambios y **no se ven** | El navegador guardó la versión anterior | Recargá con `Ctrl + Shift + R` |

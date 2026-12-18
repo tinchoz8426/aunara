@@ -491,7 +491,7 @@ export class OfficeGame {
 
     if (!existing) {
       this.players.set(p.id, {
-        id: p.id, name: p.display_name, role: p.role, look,
+        id: p.id, name: p.display_name, role: p.role, email: p.email, look,
         x, y, rx: x * TILE, ry: y * TILE, dir: p.direction || 'down', walk: 0,
         item: null, action: null, msg: null,
       });
@@ -499,6 +499,7 @@ export class OfficeGame {
     }
     existing.name = p.display_name;
     existing.role = p.role;
+    existing.email = p.email;
     existing.look = look;
     // La posición local la maneja el propio cliente
     if (p.id !== this.localId || force) this._moveTo(existing, x, y, p.direction);

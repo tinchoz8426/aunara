@@ -365,6 +365,7 @@ export default function Help({ isAdmin, onGoOffice }) {
               <li>Si alguien se olvida la contraseña, en <b>Empleados → 🔑 Contraseña</b> le ponés una nueva y se la pasás. Después la puede cambiar por una suya.</li>
               <li>En <b>Empleados → Ambiente</b> elegís la decoración de toda la oficina: Neutral, Verano, Otoño, Invierno, Primavera, Navidad, Mundial o Aniversario. Queda hasta que elijas otra.</li>
               <li>En <b>Empleados → Mascotas</b> activás o desactivás al gato y al perro para toda la oficina.</li>
+              <li>En <b>Empleados → Microsoft Teams</b> mostrás el botón <b>Abrir en Teams</b> en la tarjeta de cada persona y conectás un canal para que reciba los anuncios y los cumpleaños.</li>
               <li>En <b>Mi escritorio</b> asignás el escritorio de cada persona, incluidos los de Gerencia y las oficinas.</li>
               <li>En la <b>Cartelera</b> publicás anuncios: los podés fijar arriba, ponerles fecha de vencimiento, editarlos y borrarlos.</li>
               <li>En <b>Ir a...</b> las salas ocupadas te muestran <b>Liberar</b>, para abrirlas desde afuera.</li>

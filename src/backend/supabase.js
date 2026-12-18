@@ -228,11 +228,31 @@ export function createSupabaseBackend() {
     settings: {
       async get() {
         const read = (columns) => db.from('office_settings').select(columns).maybeSingle();
-        let { data, error } = await read('cat, dog, theme');
-        if (error) ({ data, error } = await read('cat, dog')); // base sin ambientes
+        let { data, error } = await read('cat, dog, theme, teams');
+        if (error) ({ data, error } = await read('cat, dog, theme')); // base de una versión anterior, sin Teams
+        if (error) ({ data, error } = await read('cat, dog')); // ni ambientes
         return error ? fail(error.message, error.code) : ok(data);
       },
       update: (changes) => wrap(db.from('office_settings').update(changes).eq('id', true).select('id')),
+    },
+
+    teams: {
+      status: () => wrap(db.rpc('teams_status')),
+      save: ({ url, announcements, birthdays }) => wrap(db.rpc('teams_save', {
+        p_url: url ?? null, p_announcements: announcements ?? null, p_birthdays: birthdays ?? null,
+      })),
+      async test() {
+        const sent = await wrap(db.rpc('teams_test'));
+        if (sent.error) return sent;
+        // La base lo manda por su cuenta: se espera la respuesta de Teams
+        for (let i = 0; i < 12; i++) {
+          await new Promise((done) => setTimeout(done, 1000));
+          const r = await wrap(db.rpc('teams_test_result', { p_id: sent.data }));
+          if (r.error) return r;
+          if (r.data) return r.data.ok ? ok() : fail(`Teams no aceptó el aviso${r.data.status ? ` (error ${r.data.status})` : ''}. Revisá que el flujo siga activo, o conectalo de nuevo.`);
+        }
+        return fail('Teams no contestó. Fijate si el aviso llegó al canal o probá de nuevo.');
+      },
     },
 
     visits: {

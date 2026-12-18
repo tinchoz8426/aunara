@@ -1,11 +1,11 @@
 // Ajustes de la oficina: los cambia un admin desde "Empleados" y valen para todos (tabla office_settings, de una sola fila).
 import { backend } from './backend/index.js';
 
-export const DEFAULTS = { cat: true, dog: true, theme: 'neutral' };
+export const DEFAULTS = { cat: true, dog: true, theme: 'neutral', teams: false };
 
 /**
- * { cat, dog, theme }: mascotas activas y ambiente (src/game/seasons.js). null si falta la migración o falló.
- * Con una base de una versión anterior, que todavía no tiene ambientes, theme viene sin definir.
+ * { cat, dog, theme, teams }: mascotas activas, ambiente (src/game/seasons.js) y si se muestra "Abrir en Teams".
+ * null si falta la migración o falló. Con una base de una versión anterior, theme o teams vienen sin definir.
  */
 export async function fetchSettings() {
   const { data, error } = await backend.settings.get();

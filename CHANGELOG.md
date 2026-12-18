@@ -16,6 +16,7 @@ Cada versión dice qué partes cambiaron: **página**, **base de datos** (hay qu
 
 Lo que ya está en `main` y va a salir en la próxima versión.
 
+- **Microsoft Teams** (optativo, apagado de fábrica): botón *Abrir en Teams* en la tarjeta de cada persona y avisos en un canal, con los anuncios nuevos y los cumpleaños. Hay que volver a correr el SQL. Cómo activarlo: [INSTALACION.md](INSTALACION.md#conectarla-con-microsoft-teams). El contrato del backend suma la sección y el ajuste `teams`.
 - `AGENTS.md`: guía para agentes de IA que trabajan en el código.
 
 ## 1.0.0 · 2026-12-17
