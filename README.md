@@ -321,7 +321,7 @@ Sentarse no usa la base de datos: cada cliente lo deduce de la posición (`seatA
 
 **Mascotas:** Michi (gato) y Toby (perro) pasean, duermen en los sillones y se dejan acariciar (`E` o clic, estando cerca). Su rutina sale de la hora (`src/game/pet.js`), así que todos los ven en el mismo lugar sin guardar nada en la base; las caricias se avisan por el canal `office` (evento `pet`). Nombres y lugares están en `PETS`. Un admin las activa o desactiva en **Empleados → Mascotas** (tabla `office_settings`, `src/settings.js`).
 
-**Sonidos:** la terraza (pajaritos de día, grillos de noche, brisa y hojas; con lluvia, la lluvia), la cafetería (la radio, tazas y cucharitas) y la sala de juegos (arcades, pool y metegol) tienen su ambiente. Se generan con Web Audio en `src/ambients.js`, sin archivos; `src/sounds.js` maneja los fundidos y el volumen. El botón de abajo a la derecha (`src/components/SoundButton.jsx`) los apaga, los prende y cambia el volumen; se recuerda en cada navegador. Se callan durante una videollamada. Las acciones del jugador (pasos según el piso, escalera, sillas, puertas y aparatos) y los avisos (privados, menciones, notitas, visitas y fin de la concentración) están en `src/effects.js`: el motor avisa con `onSound` y los pide `Office.jsx`. Desde el botón se elige qué escuchar: ambiente, acciones o avisos. Para sumar otro lugar, agregar el `id` de su sector en `AMBIENTS`.
+**Sonidos:** la terraza (pajaritos de día, grillos de noche, brisa y hojas; con lluvia, la lluvia), la cafetería (la radio, tazas y cucharitas) y la sala de juegos (arcades, pool y metegol) tienen su ambiente. Se generan con Web Audio en `src/ambients.js`, sin archivos; `src/sounds.js` maneja los fundidos y el volumen. El botón de abajo a la derecha (`src/components/SoundButton.jsx`) los apaga, los prende y cambia el volumen; se recuerda en cada navegador. Se callan durante una videollamada. Las acciones del jugador (pasos según el piso, escalera, sillas, puertas y aparatos) y los avisos (privados, menciones, notitas, visitas y fin de la concentración) están en `src/effects.js`: el motor avisa con `onSound` y los pide `src/components/office/useAmbience.js`. Desde el botón se elige qué escuchar: ambiente, acciones o avisos. Para sumar otro lugar, agregar el `id` de su sector en `AMBIENTS`.
 
 **Gráficos:** pisos (alfombra, madera, baldosas, pasillo y deck), biblioteca, sillón, mesas chicas, impresora, dispenser, tachos, archivero, tazas, reloj y pizarra salen de `public/assets/modern-office/` (`objects/` y `tiles/`; se cargan en `src/game/assets.js`). Lo que ese set no trae (paredes, puertas, ventanales) se dibuja a mano en `src/game/tiles.js`; los escritorios, las computadoras, las sillas, el mostrador y los muebles bajos, en `src/game/furniture.js`; la cafetería, la terraza, las mesas grandes y los objetos sueltos, en `src/game/props.js`; las plantas (15 especies), en `src/game/plants.js`: la especie de cada una es el `kind` en `src/game/map.js`. Si una imagen no carga se usa el dibujo a mano para ese objeto.
 
@@ -470,7 +470,27 @@ src/
   styles.css
   components/
     Login.jsx             pantalla de entrada: contraseña, Microsoft u otro proveedor
-    Office.jsx            canvas, conexión en vivo y todo lo que pasa en la oficina
+    Office.jsx            la oficina: su estado y cómo se arma la pantalla
+    office/
+      connect.js          la conexión en vivo: movimiento, presencia, visitas, pantalla, llamadas y partidas
+      loaders.js          lo que se lee de la base al entrar y cuando algo cambia
+      position.js         guardar dónde está mi personaje
+      presence.js         leer lo que anuncian los demás
+      unlocks.js          avisar los desbloqueos nuevos
+      keys.js             nombres de lo que se recuerda en el navegador
+      useAmbience.js      sonidos, clima y radio
+      useFocus.js         modo concentración
+      useAlerts.js        avisos del navegador
+      useBoardNews.js     novedades de la cartelera y cumpleaños de hoy
+      useDeskNotes.js     notitas del escritorio
+      usePhoto.js         foto grupal
+      useShortcuts.js     atajos del teclado
+      AvailabilityMenu.jsx, TeamMenu.jsx, GoToMenu.jsx   menús de arriba a la izquierda
+      RoomBar.jsx         panel de la sala: puerta y compartir pantalla
+      PlayerCard.jsx      tarjeta de la persona o la visita que tocaste
+      Notices.jsx         carteles cortos: llamadas, notitas, invitaciones...
+      EmojiMenu.jsx       reacciones y emoji fijo
+      Dpad.jsx            flechas para el celular
     Guest.jsx             lo que ve una visita: la recepción y una sala
     AdminPanel.jsx        empleados (alta, baja y personaje), ambiente, mascotas y Teams
     ThemeSettings.jsx     elegir el ambiente de la oficina
@@ -500,7 +520,17 @@ src/
     Logo.jsx
     Help.jsx              pestaña "Ayuda"
   game/
-    engine.js             loop, input, interacción, cámara y render
+    engine.js             el motor: ciclo de vida, teclado y movimiento
+    engine/
+      camera.js           cámara, zoom y qué hay en cada punto de la pantalla
+      players.js          quiénes están y cómo, puertas cerradas e "Ir a..."
+      interaction.js      la tecla E: aparatos, comida y bebida
+      desks.js            escritorios con dueño y sus notitas
+      pets.js             tocar y acariciar a las mascotas
+      scene.js            clima, ambiente, radio y zona de las visitas
+      render.js           el dibujo de cada cuadro
+      drawings.js         burbujas, cartelitos y otros dibujos sueltos
+      common.js           lo que comparten los anteriores
     map.js                ambientes, paredes, muebles, asientos y colisiones
     tiles.js              dibujo pixel art del mapa
     assets.js             carga los sprites de public/assets/modern-office/

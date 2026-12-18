@@ -31,6 +31,7 @@ Lo que ya está en `main` y va a salir en la próxima versión.
 - El panel *Empleados* avisa si el registro de Supabase quedó abierto, porque así cualquiera podría crearse una cuenta.
 - Arreglo: salir del panel mientras cargaban las miniaturas de *Ambiente* dejaba un error en la consola.
 - Pruebas automáticas: GitHub revisa en cada cambio que la página compile, que la demo funcione y que la base respete los permisos. Si algo falla, la demo no se actualiza.
+- El código de la oficina (`Office.jsx`) y del motor (`engine.js`) está repartido en archivos más chicos, por tema. Funciona igual que antes.
 - `AGENTS.md`: guía para agentes de IA que trabajan en el código.
 
 **Para actualizar**

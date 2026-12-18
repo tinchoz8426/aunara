@@ -36,9 +36,12 @@ Para probar sin esperar: `?hora=22:30` fuerza la luz de esa hora y `?clima=lluvi
   - `index.js` elige el adaptador según `VITE_BACKEND`.
   - `contract.js` es el contrato.
   - `supabase.js` y `demo.js` son los adaptadores.
-- `src/components/`: pantallas y ventanas (React). `Office.jsx` es la oficina y su conexión en vivo.
+- `src/components/`: pantallas y ventanas (React).
+  - `Office.jsx`: el estado de la oficina y cómo se arma la pantalla.
+  - `office/`: el resto de la oficina, un archivo por tema. `connect.js` es la conexión en vivo; los `use*.js`, la lógica de cada función (sonido, concentración, foto, avisos…); los `.jsx`, los menús y carteles.
 - `src/game/`: motor y dibujo en Canvas.
-  - `engine.js`: loop, input y cámara.
+  - `engine.js`: ciclo de vida, teclado y movimiento de `OfficeGame`.
+  - `engine/`: el resto de los métodos de `OfficeGame`, un archivo por tema (cámara, jugadores, escritorios, dibujo…). Cada uno exporta un grupo de métodos que `engine.js` suma a la clase: `this` es el juego, y los nombres no se pueden repetir entre archivos.
   - `map.js`: ambientes, muebles, asientos y escritorios.
   - El resto dibuja muebles, plantas, personajes, mascotas y juegos.
 - `src/*.js`: lógica de cada función (chat, cartelera, visitas, sonidos, clima…).
