@@ -345,7 +345,7 @@ AUNARA viene pensada para un equipo en Argentina. Para usarla en otro lugar:
 
 | Qué | Dónde |
 |---|---|
-| Zona horaria (cuándo se limpia el chat general y cuándo cambia el día del parte) | `America/Argentina/Buenos_Aires` en `supabase/migrations/20261226000000_aunara.sql`, `src/dailyNotes.js` y `src/components/Chat.jsx` |
+| Zona horaria (cuándo se limpia el chat general y cuándo cambia el día del parte) | `America/Argentina/Buenos_Aires` en `supabase/migrations/20261226000000_aunara.sql`, `src/dailyNotes.js`, `src/components/Chat.jsx` y `src/backend/demo.js` (la demo) |
 | Ciudad para el día y la noche | `LAT` y `LON` en `src/daylight.js` |
 | Ciudad del clima por defecto | `HOME` en `src/weather.js` (cada persona puede elegir la suya) |
 | Nombre y logo | `index.html`, `src/components/Logo.jsx`, `public/logo.svg` y los íconos de `public/` |
@@ -387,6 +387,7 @@ Se pueden combinar: `?hora=22:30&clima=tormenta`. Sólo cambian lo que ves vos.
 <summary><b>🗂️ Estructura de archivos</b></summary>
 
 ```
+AGENTS.md                 guía para agentes de IA que trabajan en el código
 CHANGELOG.md              qué cambió en cada versión
 INSTALACION.md            guía de instalación paso a paso
 LICENSE                   licencia MIT
@@ -509,7 +510,7 @@ La versión se ve abajo de todo en la pantalla de entrada.
   1. Hacé un *fork*, creá una rama y probá tu cambio con `VITE_BACKEND=demo npm run dev`.
   2. Antes de mandarlo, corré `npm run build`.
   3. Abrí un *pull request* contando qué cambia y por qué. Si es algo grande, conviene abrir primero un issue para charlarlo.
-- **Reglas:** seguí las de [Para desarrollar](#para-desarrollar). Lo más importante:
+- **Reglas:** seguí las de [Para desarrollar](#para-desarrollar) (si usás un agente de IA, las lee de [AGENTS.md](AGENTS.md)). Lo más importante:
   - las pantallas usan sólo `backend`;
   - los cambios a la base van en el único archivo SQL, que se tiene que poder volver a correr;
   - los textos van en castellano, cortos y sin tecnicismos;

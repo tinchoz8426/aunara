@@ -283,7 +283,7 @@ AUNARA viene pensada para un equipo en Argentina. Esto es lo que conviene revisa
 
 | Qué | Dónde se cambia |
 |---|---|
-| **Zona horaria** (el chat general se limpia a la medianoche y el "parte del día" cambia de día; viene en hora de Argentina) | `America/Argentina/Buenos_Aires` en `supabase/migrations/20261226000000_aunara.sql`, `src/dailyNotes.js` y `src/components/Chat.jsx`. La base se actualiza volviendo a correr el archivo |
+| **Zona horaria** (el chat general se limpia a la medianoche y el "parte del día" cambia de día; viene en hora de Argentina) | `America/Argentina/Buenos_Aires` en `supabase/migrations/20261226000000_aunara.sql`, `src/dailyNotes.js`, `src/components/Chat.jsx` y `src/backend/demo.js` (la demo). La base se actualiza volviendo a correr el archivo |
 | **Ciudad para el día y la noche** (la luz sigue al sol real) | `LAT` y `LON` en `src/daylight.js` |
 | **Ciudad del clima por defecto** (cada persona puede elegir la suya) | `HOME` en `src/weather.js` |
 | **Nombre y logo** | `index.html` (título), `src/components/Logo.jsx`, `public/logo.svg` y los íconos de `public/` |

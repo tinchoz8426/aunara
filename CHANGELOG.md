@@ -16,6 +16,8 @@ Cada versión dice qué partes cambiaron: **página**, **base de datos** (hay qu
 
 Lo que ya está en `main` y va a salir en la próxima versión.
 
+- `AGENTS.md`: guía para agentes de IA que trabajan en el código.
+
 ## 1.0.0 · 2026-12-17
 
 Primera versión publicada.
